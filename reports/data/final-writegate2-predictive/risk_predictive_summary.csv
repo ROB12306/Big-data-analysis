@@ -1,0 +1,13 @@
+scenario,feature,target,seeds,median_rho
+S2,query_shift,next_p95_change_pct,3,-0.3012263813854889
+S2,query_shift,next_recall_drop_pp,3,-0.10017590163110902
+S2,risk,next_p95_change_pct,3,
+S2,risk,next_recall_drop_pp,3,
+S3,query_shift,next_p95_change_pct,3,-0.09106844088398502
+S3,query_shift,next_recall_drop_pp,3,-0.2837132196770302
+S3,risk,next_p95_change_pct,3,0.6013986013986015
+S3,risk,next_recall_drop_pp,3,-0.16083916083916086
+S5,query_shift,next_p95_change_pct,3,-0.287215852018722
+S5,query_shift,next_recall_drop_pp,3,-0.1751316170845866
+S5,risk,next_p95_change_pct,3,0.6713286713286714
+S5,risk,next_recall_drop_pp,3,-0.09090909090909093

@@ -7,6 +7,7 @@
 | `SHIFT-ANN_Final_Talk.pdf` | 10-slide presentation |
 | `SHIFT-ANN_Final_Talk.pptx` | Editable presentation source |
 | `SHIFT-ANN_Evidence.zip` | Raw window records, summaries, figures, docs, patch and SHA-256 manifest |
+| `data/` | Git-tracked CSV/JSON copies of the final result tables and figures |
 
 Final held-out run: `results/final-writegate2`  
 Test query pool, workload seeds 45–47, SIFT1M, exact live-set Top-10.
