@@ -81,7 +81,9 @@ def build_docx(aggregate, paired):
         "exact or quantile, did not reduce scanned lists in 128-D SIFT. A "
         "geometric APS implementation did terminate early, but its nominal 90% "
         "target produced only 85.7% observed recall; 97% and 99% internal "
-        "targets produced 88.4% and 89.4%. The transferable lesson is: "
+        "targets produced 88.4% and 89.4%. A 99.5% target still lost 0.63 pp; "
+        "100% matched recall but scanned almost every list and added overhead. "
+        "The transferable lesson is: "
         "refinement and access cost matter, but a calibrated APS and execution "
         "design are the missing performance source."
     )

@@ -229,6 +229,16 @@ class GrowthScanGeometricAPS99(GrowthScan):
     aps_target = 0.99
 
 
+class GrowthScanGeometricAPS995(GrowthScan):
+    name = "GrowthScan-GeometricAPS995"
+    aps_target = 0.995
+
+
+class GrowthScanGeometricAPS100(GrowthScan):
+    name = "GrowthScan-GeometricAPS100"
+    aps_target = 1.0
+
+
 class ShiftPolicy(MaintenanceMethod):
     name = "SHIFT"
     requires_monitoring = True
@@ -637,6 +647,11 @@ class ShiftRouterGeometricAPS99(ShiftRouter):
     aps_target = 0.99
 
 
+class ShiftRouterGeometricAPS995(ShiftRouter):
+    name = "SHIFT-Router-GeometricAPS995"
+    aps_target = 0.995
+
+
 class ShiftRouterCap15(ShiftRouter):
     name = "SHIFT-Router-Cap15"
     max_scan_multiplier = 1.5
@@ -669,6 +684,8 @@ def build_methods(
         "GrowthScan-GeometricAPS": GrowthScanGeometricAPS(),
         "GrowthScan-GeometricAPS97": GrowthScanGeometricAPS97(),
         "GrowthScan-GeometricAPS99": GrowthScanGeometricAPS99(),
+        "GrowthScan-GeometricAPS995": GrowthScanGeometricAPS995(),
+        "GrowthScan-GeometricAPS100": GrowthScanGeometricAPS100(),
         "SHIFT": ShiftPolicy(write_threshold=10_000, period=1),
         "SHIFT-Budget": ShiftPolicy(
             write_threshold=10_000,
@@ -698,6 +715,9 @@ def build_methods(
             write_threshold=10_000, period=1
         ),
         "SHIFT-Router-GeometricAPS99": ShiftRouterGeometricAPS99(
+            write_threshold=10_000, period=1
+        ),
+        "SHIFT-Router-GeometricAPS995": ShiftRouterGeometricAPS995(
             write_threshold=10_000, period=1
         ),
         "SHIFT-Router-Cap15": ShiftRouterCap15(write_threshold=10_000, period=1),

@@ -90,8 +90,11 @@ probability renormalization. This does terminate early: on the SIFT S3 pilot it
 scanned 6.35 lists instead of 9.15. But the nominal 90% target produced only
 85.7% observed recall. Targets 97% and 99% scanned 7.31 and 7.81 lists and
 produced 88.4% and 89.4%. Even a 99% internal target lost about 0.9 pp recall
-on SIFT S3/S5. The model is over-confident in this single-level setting; it is a
-negative reproduction, not an APS success.
+on SIFT S3/S5. A 99.5% target scanned 8.02 lists and produced 89.68%, still
+0.63 pp below the fixed 9.15-list scan. A 100% target matched recall (90.32%)
+but scanned 9.08 lists and used more CPU/p95 because of the estimator overhead.
+The model is over-confident in this single-level setting; it is a negative
+reproduction, not an APS success.
 
 ## SHIFT-Router
 

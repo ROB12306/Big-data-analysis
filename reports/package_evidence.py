@@ -98,6 +98,7 @@ def main():
         (ROOT / "configs/benchmarks/pilot_aps.yaml", "configs/pilot_aps.yaml"),
         (ROOT / "configs/benchmarks/pilot_geometric_aps.yaml", "configs/pilot_geometric_aps.yaml"),
         (ROOT / "configs/benchmarks/pilot_geometric_aps_targets.yaml", "configs/pilot_geometric_aps_targets.yaml"),
+        (ROOT / "configs/benchmarks/pilot_geometric_aps_995.yaml", "configs/pilot_geometric_aps_995.yaml"),
         (ROOT / "configs/benchmarks/candor_router_cap.yaml", "configs/candor_router_cap.yaml"),
         (ROOT / "patches/quake-delete-map.patch", "patches/quake-delete-map.patch"),
     ]
@@ -132,6 +133,12 @@ def main():
         add(
             ROOT / "results/bench-v10/pilot2/window_records.csv",
             "bench_v10/geometric_aps_target_sweep.csv",
+        )
+    )
+    manifest.append(
+        add(
+            ROOT / "results/bench-v10/pilot3/window_records.csv",
+            "bench_v10/geometric_aps_995_100.csv",
         )
     )
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))

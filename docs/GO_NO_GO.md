@@ -124,6 +124,9 @@ growth, query shift and partition imbalance. It is evaluated in
   A geometric APS reproduction did terminate early (6.35 vs 9.15 lists) but
   was over-confident: a 90% internal target produced 85.7% observed recall;
   97% and 99% targets produced 88.4% and 89.4%. It needs calibration.
+  A 99.5% target still lost 0.63 pp recall; a 100% target matched recall but
+  scanned almost all lists and added estimator overhead. APS is a negative
+  result on this backend.
 - **CANDOR scan cap:** capping the router's growth multiplier at 1.5 trades
   0.6 pp recall for a 13% p95 and 11% CPU reduction relative to the 1.8x cap:
   0.9805 recall, 6.409 ms p95, 128.33 s CPU.
