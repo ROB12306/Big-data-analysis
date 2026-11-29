@@ -2,7 +2,7 @@
 
 Date: 2026-11-29  
 Scope: `Group-project.zip`, `shift-ann-dynamic-vector-search.ipynb`, and the
-course submission tree extracted to `Group-project/`.
+course submission tree extracted locally to `Group-project/` (not tracked).
 
 ## Verdict
 
@@ -52,7 +52,8 @@ configuration, and budget protocol remove most of the effect being studied.
   ID checks.
 - Deterministic S0/S2/S3/S5 event generator and stream hashing.
 - Quake Python wrapper and maintenance timing hooks.
-- Verified bibliography and claim ledger in `Group-project/SHIFT-ANN/lit/`.
+- Verified bibliography and claim ledger in the local archive
+  `Group-project/SHIFT-ANN/lit/` (not tracked).
 - Course-facing survey and deck, which can be revised after the new evidence.
 - Existing negative results, which must be preserved rather than overwritten.
 
