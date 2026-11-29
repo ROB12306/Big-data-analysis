@@ -40,6 +40,7 @@ def test_policy_shapes():
         since_maintenance=4,
         reference_p95_ms=1.0,
         last_online_p95_ms=1.1,
+        global_growth=0.01,
     )
     assert Frozen().decide(context).nprobe == 10
     assert Clock(4).decide(context).maintain

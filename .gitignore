@@ -11,6 +11,7 @@ results/raw/
 results/
 results/run-*/
 results/_cache/
+results/_truth/
 results/smoke*/
 results/pilot*/
 Group-project.zip

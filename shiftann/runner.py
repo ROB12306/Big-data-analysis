@@ -94,12 +94,23 @@ def make_policies(config: RunConfig, budget_fraction: float, clock_period: int):
         "Frozen": Frozen(),
         "Clock": Clock(clock_period),
         "ScanOnly": ScanOnly(2.0),
-        "SHIFT-Maint": ShiftMaint(),
-        "SHIFT-Arbitrate": ShiftArbitrate(),
+        "SHIFT-Maint": ShiftMaint(period=clock_period),
+        "SHIFT-Arbitrate": ShiftArbitrate(period=clock_period),
     }
 
 
-def precompute_truth(data, stream: Stream, config: RunConfig) -> dict[int, np.ndarray]:
+def precompute_truth(
+    data, stream: Stream, config: RunConfig, cache_dir: Path | None = None
+) -> dict[int, np.ndarray]:
+    if cache_dir is not None:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        cache = cache_dir / f"truth-{stream.hash}.npz"
+        if cache.exists():
+            with np.load(cache, allow_pickle=False) as handle:
+                return {
+                    event.window: handle[f"w{event.window:03d}"].astype(np.int64)
+                    for event in stream.events
+                }
     truth: dict[int, np.ndarray] = {}
     for event in stream.events:
         live_vectors = np.ascontiguousarray(
@@ -111,6 +122,11 @@ def precompute_truth(data, stream: Stream, config: RunConfig) -> dict[int, np.nd
             np.ascontiguousarray(data.queries[event.eval_rows], dtype=np.float32),
             10,
             threads=max(8, config.index.threads),
+        )
+    if cache_dir is not None:
+        np.savez_compressed(
+            cache_dir / f"truth-{stream.hash}.npz",
+            **{f"w{window:03d}": value for window, value in truth.items()},
         )
     return truth
 
@@ -161,6 +177,7 @@ def run_stream(
         update_cpu = insert_cpu + delete_cpu + (process_time_ns() - update_start) / 1e9
 
         risk = query_shift = gap = overlap = monitor_cpu = probe_cpu = 0.0
+        growth = 0.0
         if monitor is not None and window > 0:
             risk_est, monitor_cpu = monitor.observe(
                 np.ascontiguousarray(data.base[event.insert_rows], dtype=np.float32),
@@ -171,16 +188,18 @@ def run_stream(
             )
             risk = risk_est.risk
             query_shift = risk_est.query_shift
-            probe_est, probe_cpu = estimate_probe_gap(
-                backend,
-                np.ascontiguousarray(online_vectors[event.online_rows], dtype=np.float32),
-                initial_probe,
-                delta=max(4, initial_probe),
-                sample=12,
-                seed=stream.seed + window,
-            )
-            gap = probe_est.deep_gain
-            overlap = probe_est.base_overlap
+            growth = risk_est.global_growth
+            if method == "SHIFT-Arbitrate":
+                probe_est, probe_cpu = estimate_probe_gap(
+                    backend,
+                    np.ascontiguousarray(online_vectors[event.online_rows], dtype=np.float32),
+                    initial_probe,
+                    delta=max(4, initial_probe),
+                    sample=12,
+                    seed=stream.seed + window,
+                )
+                gap = probe_est.deep_gain
+                overlap = probe_est.base_overlap
 
         context = PolicyContext(
             window=window,
@@ -193,6 +212,7 @@ def run_stream(
             since_maintenance=since_maintenance,
             reference_p95_ms=reference_p95,
             last_online_p95_ms=last_online_p95,
+            global_growth=growth,
         )
         decision = policy.decide(context)
         maintenance_cpu = maintenance_wall = 0.0
@@ -300,7 +320,7 @@ def run(config: RunConfig, *, limit_streams: int | None = None) -> Path:
     for index, ((scenario, seed), stream) in enumerate(streams.items()):
         stream_meta.append(stream.metadata)
         print(f"[{index + 1}/{len(streams)}] computing exact truth for {scenario} seed={seed}")
-        truth = precompute_truth(data, stream, config)
+        truth = precompute_truth(data, stream, config, Path(config.out_dir) / "_truth")
         initial_vectors = np.ascontiguousarray(
             data.base[stream.initial_rows], dtype=np.float32
         )
