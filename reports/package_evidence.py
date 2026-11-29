@@ -41,6 +41,7 @@ def main():
         (ROOT / "results/report-final-test/seed_summary.csv", "tables/final_seed_summary.csv"),
         (ROOT / "results/report-final-test/aggregate_summary.csv", "tables/final_aggregate.csv"),
         (ROOT / "results/report-final-test/paired_vs_clock.csv", "tables/final_paired.csv"),
+        (ROOT / "results/final-test-rebuild/rebuild_reference.csv", "tables/rebuild_reference.csv"),
         (ROOT / "results/report-main-core/RESULTS.md", "reports/validation_results.md"),
         (ROOT / "results/report-glove/RESULTS.md", "reports/glove_results.md"),
         (ROOT / "docs/PROJECT_AUDIT.md", "docs/PROJECT_AUDIT.md"),

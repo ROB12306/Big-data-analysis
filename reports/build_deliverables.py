@@ -16,6 +16,7 @@ from pptx.util import Pt as PPt
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "results" / "report-final-test"
 GLOVE = ROOT / "results" / "report-glove"
+REBUILD = ROOT / "results" / "final-test-rebuild" / "rebuild_reference.csv"
 OUT = ROOT / "reports"
 
 
@@ -28,7 +29,8 @@ def load_tables():
     seeds = pd.read_csv(REPORT / "seed_summary.csv")
     paired = pd.read_csv(REPORT / "paired_vs_clock_summary.csv")
     glove = pd.read_csv(GLOVE / "seed_summary.csv")
-    return aggregate, seeds, paired, glove
+    rebuild = pd.read_csv(REBUILD) if REBUILD.exists() else pd.DataFrame()
+    return aggregate, seeds, paired, glove, rebuild
 
 
 def add_table(doc: Document, frame: pd.DataFrame, columns: list[str], widths: list[float] | None = None):
@@ -58,7 +60,7 @@ def add_table(doc: Document, frame: pd.DataFrame, columns: list[str], widths: li
     return table
 
 
-def build_docx(aggregate, seeds, paired, glove):
+def build_docx(aggregate, seeds, paired, glove, rebuild):
     doc = Document()
     section = doc.sections[0]
     section.top_margin = Inches(0.75)
@@ -245,6 +247,25 @@ def build_docx(aggregate, seeds, paired, glove):
         "matched-budget graph study: a tuned clock is a hard baseline for trigger "
         "research."
     )
+    if not rebuild.empty:
+        rebuild_agg = (
+            rebuild.groupby("scenario", as_index=False)
+            .agg(
+                live_size=("live_size", "median"),
+                recall_median=("recall", "median"),
+                p95_median_ms=("p95_ms", "median"),
+                build_cpu_median_s=("build_cpu_s", "median"),
+            )
+            .round(4)
+        )
+        doc.add_paragraph(
+            "A final-checkpoint full rebuild is the high-quality reference, not a "
+            "matched online baseline. It uses a blocking global build and a new "
+            "memory image. Its quality is slightly higher than the maintained index, "
+            "especially on churn, while a rebuild at window 12 costs about "
+            "2.25--2.55 CPU-seconds on this machine."
+        )
+        add_table(doc, rebuild_agg, list(rebuild_agg.columns))
 
     doc.add_heading("3.3 Where adaptivity pays", level=2)
     pair_cols = [
@@ -578,8 +599,8 @@ def convert_pdf(path: Path):
 
 def main():
     OUT.mkdir(exist_ok=True)
-    aggregate, seeds, paired, glove = load_tables()
-    docx_path = build_docx(aggregate, seeds, paired, glove)
+    aggregate, seeds, paired, glove, rebuild = load_tables()
+    docx_path = build_docx(aggregate, seeds, paired, glove, rebuild)
     pptx_path = build_pptx(aggregate, seeds, paired)
     convert_pdf(docx_path)
     convert_pdf(pptx_path)

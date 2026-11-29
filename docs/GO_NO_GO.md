@@ -32,6 +32,12 @@ Clock in S3/S5 and saves 0.025 s / 0.022 s of total overhead with p95 changes of
 +0.21% / -0.56%. In S2 it makes zero calls and saves 0.814 s while preserving
 recall and median p95. This is the strongest simple policy.
 
+The final-checkpoint full rebuild reference costs 2.25–2.55 CPU-seconds and
+recovers recall to 0.91–0.93. It remains slightly better than incremental
+maintenance on S5 tail latency, so the correct statement is that the 4-window
+write gate captures most of the online scheduling gain at much lower operational
+complexity, not that it replaces a full rebuild as an upper bound.
+
 ## Decision
 
 The positive result is **write-gated periodic maintenance**, not a fixed-region
