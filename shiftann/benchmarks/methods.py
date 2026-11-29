@@ -21,6 +21,9 @@ class MaintenanceMethod:
     adaptive_prune = False
     prune_quantile = 1.0
     aps_target: float | None = None
+    recall_control = False
+    recall_target = 0.90
+    recall_monitor_source = "validation"
 
     def reset(self) -> None:
         pass
@@ -657,6 +660,26 @@ class ShiftRouterCap15(ShiftRouter):
     max_scan_multiplier = 1.5
 
 
+class ShiftRouterRecall(ShiftRouter):
+    name = "SHIFT-Router-Recall"
+    recall_control = True
+    recall_target = 0.90
+
+
+class ShiftRouterRecallOnline(ShiftRouter):
+    name = "SHIFT-Router-RecallOnline"
+    recall_control = True
+    recall_target = 0.90
+    recall_monitor_source = "online"
+
+
+class ShiftRouterRecallOnline88(ShiftRouter):
+    name = "SHIFT-Router-RecallOnline88"
+    recall_control = True
+    recall_target = 0.88
+    recall_monitor_source = "online"
+
+
 def build_methods(
     names: list[str],
     *,
@@ -721,6 +744,13 @@ def build_methods(
             write_threshold=10_000, period=1
         ),
         "SHIFT-Router-Cap15": ShiftRouterCap15(write_threshold=10_000, period=1),
+        "SHIFT-Router-Recall": ShiftRouterRecall(write_threshold=10_000, period=1),
+        "SHIFT-Router-RecallOnline": ShiftRouterRecallOnline(
+            write_threshold=10_000, period=1
+        ),
+        "SHIFT-Router-RecallOnline88": ShiftRouterRecallOnline88(
+            write_threshold=10_000, period=1
+        ),
     }
     missing = [name for name in names if name not in available]
     if missing:

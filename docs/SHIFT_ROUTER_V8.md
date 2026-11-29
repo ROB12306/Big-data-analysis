@@ -213,6 +213,44 @@ workload keeps a positive recall delta, and the stable-live-set workloads also
 keep the p95 reduction. CANDOR seed 48 was not run, so no held-out claim is made
 there.
 
+## Closed-Loop Recall Control
+
+The open-loop router does not know the current recall. We tested two controllers
+on held-out seed 48. Both build exact Top-10 ground truth over the current live
+set for a 32-query monitor sample, and both charge this work to monitoring CPU.
+
+- `RecallValidation` uses a fixed validation sample.
+- `RecallOnline` uses the first 32 online queries of the current window, which
+  are disjoint from the held-out evaluation queries.
+
+The fixed validation sample failed the representativeness check: its measured
+recall was 0.92-0.95 while the held-out evaluation recall was 0.77-0.89 on the
+drifted GloVe streams. It was monitoring a different query population.
+
+The online monitor is representative, but expensive:
+
+| Workload | Method | Recall | p95 ms | Serving CPU s |
+|---|---|---:|---:|---:|
+| SIFT S3 | Router | 0.9098 | 3.736 | 98.05 |
+| SIFT S3 | Online recall 0.90 | 0.9390 | 7.255 | 199.63 |
+| SIFT S3 | Online recall 0.88 | 0.9166 | 6.008 | 180.94 |
+| SIFT S5 | Router | 0.9026 | 4.955 | 130.15 |
+| SIFT S5 | Online recall 0.90 | 0.9373 | 5.536 | 169.79 |
+| SIFT S5 | Online recall 0.88 | 0.9158 | 5.127 | 147.51 |
+| GloVe S3 | Router | 0.8434 | 11.840 | 306.55 |
+| GloVe S3 | Online recall 0.90 | 0.9009 | 22.682 | 672.38 |
+| GloVe S3 | Online recall 0.88 | 0.8861 | 17.565 | 502.85 |
+| GloVe S5 | Router | 0.8381 | 13.529 | 358.30 |
+| GloVe S5 | Online recall 0.90 | 0.8933 | 16.018 | 475.29 |
+| GloVe S5 | Online recall 0.88 | 0.8859 | 17.677 | 493.48 |
+
+Exact online monitoring does close the GloVe recall gap, but its cost is
+1.2-2.6x the open-loop serving CPU and the p95 penalty is large. Lowering the
+target to 0.88 reduces the cost but still does not beat the open-loop router.
+Direct label monitoring is therefore not a free improvement; the next attempt
+should monitor every N windows or use a cheap recall proxy calibrated against
+the online query distribution.
+
 ## Research Insights
 
 1. Quake's latency advantage is a system effect, not a split primitive. The

@@ -69,3 +69,10 @@ Seed 48 was run once with frozen Router thresholds. Recall deltas remain
 positive on all four SIFT/GloVe scenarios; SIFT S5 and GloVe S5 also improve
 p95. CANDOR seed 48 was not run.
 
+## Closed-loop monitoring (`bench-v15/`)
+
+Fixed validation monitoring was not representative of drifted queries. Online
+query monitoring is representative, but exact live-set recall costs 1.2-2.6x
+the open-loop serving CPU. This is a negative efficiency result, not a promoted
+method.
+

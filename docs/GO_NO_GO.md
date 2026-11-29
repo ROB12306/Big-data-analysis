@@ -145,3 +145,13 @@ The thresholds were frozen and seed 48 was used once, outside the tuning seeds:
 
 This passes the held-out direction check. CANDOR seed 48 was not run.
 
+### Closed-loop recall monitoring
+
+A fixed validation monitor was not representative: it reported 0.92-0.95
+recall while drifted GloVe evaluation recall was 0.77-0.89. Monitoring the
+current online query sample is representative, and an exact 0.90 target reached
+0.9390 SIFT S3 and 0.9009 GloVe S3. The cost is prohibitive: serving CPU rises
+from 98.1 to 199.6 s on SIFT S3 and from 306.5 to 672.4 s on GloVe S3. A 0.88
+target lowers the cost but still loses to the open-loop router. Exact label
+monitoring is valid but not efficient enough for the main method.
+

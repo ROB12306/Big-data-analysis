@@ -41,7 +41,7 @@ def add_table(doc, frame, columns):
                     run.font.size = Pt(7.5)
 
 
-def build_docx(aggregate, paired, heldout):
+def build_docx(aggregate, paired, heldout, closed):
     doc = Document()
     section = doc.sections[0]
     section.top_margin = Inches(0.7)
@@ -177,6 +177,31 @@ def build_docx(aggregate, paired, heldout):
         "+0.84 pp / -7.8% / +5.9%; GloVe S3 +1.45 pp / +4.7% / +7.5%; GloVe S5 "
         "+0.87 pp / -20.6% / -15.3%. CANDOR seed 48 was not run."
     )
+    doc.add_heading("5. Closed-Loop Recall Monitoring", level=1)
+    doc.add_paragraph(
+        "Fixed validation monitoring was not representative: it reported "
+        "0.92-0.95 while drifted GloVe evaluation recall was 0.77-0.89. "
+        "Monitoring the current online-query sample is representative, but "
+        "exact ground truth is expensive."
+    )
+    add_table(
+        doc,
+        closed,
+        [
+            "benchmark",
+            "scenario",
+            "method",
+            "recall_median",
+            "p95_median",
+            "serving_cpu_s",
+        ],
+    )
+    doc.add_paragraph(
+        "An exact online 0.90 target reaches 0.9390 on SIFT S3 and 0.9009 on "
+        "GloVe S3, but serving CPU rises from 98.1 to 199.6 s and from 306.5 to "
+        "672.4 s. A 0.88 target is cheaper but still loses to the open-loop "
+        "Router. Periodic monitoring or a calibrated proxy is the next step."
+    )
 
     path = OUT / "SHIFT-ANN_Router_Update_Report.docx"
     doc.save(path)
@@ -265,6 +290,17 @@ def build_pptx():
             "GloVe S5: +0.87 pp, -20.6% p95",
         ],
     )
+    add_slide(
+        prs,
+        "Recall Monitoring Is Representative but Expensive",
+        [
+            "Fixed validation monitor: 0.92-0.95 vs eval 0.77-0.89 -> population mismatch",
+            "Online exact monitor reaches 0.9009 GloVe S3, but CPU 306.5 -> 672.4 s",
+            "SIFT S3: 0.9098 -> 0.9390, p95 3.74 -> 7.25 ms, CPU 98.1 -> 199.6 s",
+            "Target 0.88 still loses to open-loop Router",
+            "Next: periodic exact monitoring or calibrated proxy",
+        ],
+    )
     path = OUT / "SHIFT-ANN_Router_Update_Talk.pptx"
     prs.save(path)
     return path
@@ -293,7 +329,18 @@ def main():
     heldout = pd.read_csv(ROOT / "reports" / "data" / "bench-v12" / "aggregate_summary.csv")
     heldout = heldout[heldout.method.isin(["Frozen", "GrowthScan", "SHIFT-Router"])].copy()
     heldout["calls"] = heldout.calls.fillna(0).astype(int)
-    docx_path = build_docx(aggregate, paired, heldout)
+    closed = pd.read_csv(ROOT / "reports" / "data" / "bench-v15" / "aggregate_summary.csv")
+    closed = closed[
+        closed.method.isin(
+            [
+                "SHIFT-Router",
+                "SHIFT-Router-RecallOnline",
+                "SHIFT-Router-RecallOnline88",
+            ]
+        )
+    ].copy()
+    closed["calls"] = closed.calls.fillna(0).astype(int)
+    docx_path = build_docx(aggregate, paired, heldout, closed)
     pptx_path = build_pptx()
     convert_pdf(docx_path)
     convert_pdf(pptx_path)

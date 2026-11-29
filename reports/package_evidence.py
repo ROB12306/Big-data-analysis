@@ -102,6 +102,9 @@ def main():
         (ROOT / "configs/benchmarks/pilot_geometric_aps_995.yaml", "configs/pilot_geometric_aps_995.yaml"),
         (ROOT / "configs/benchmarks/candor_router_cap.yaml", "configs/candor_router_cap.yaml"),
         (ROOT / "configs/benchmarks/heldout_router_seed48.yaml", "configs/heldout_router_seed48.yaml"),
+        (ROOT / "configs/benchmarks/heldout_recall_control.yaml", "configs/heldout_recall_control.yaml"),
+        (ROOT / "configs/benchmarks/heldout_recall_online.yaml", "configs/heldout_recall_online.yaml"),
+        (ROOT / "configs/benchmarks/heldout_recall_online88.yaml", "configs/heldout_recall_online88.yaml"),
         (ROOT / "patches/quake-delete-map.patch", "patches/quake-delete-map.patch"),
     ]
     for path, label in candidates:
@@ -155,6 +158,19 @@ def main():
         manifest.append(add(ROOT / "reports/data/bench-v12" / name, f"bench_v12/{name}"))
     for path in sorted((ROOT / "reports/data/bench-v12/figures").glob("*.png")):
         manifest.append(add(path, f"figures/bench_v12/{path.name}"))
+    for name in (
+        "combined_windows.csv",
+        "aggregate_summary.csv",
+        "seed_summary.csv",
+        "paired_summary.csv",
+        "prediction_analysis.csv",
+        "maintenance_effect_summary.csv",
+        "README.md",
+        "manifest.json",
+    ):
+        manifest.append(add(ROOT / "reports/data/bench-v15" / name, f"bench_v15/{name}"))
+    for path in sorted((ROOT / "reports/data/bench-v15/figures").glob("*.png")):
+        manifest.append(add(path, f"figures/bench_v15/{path.name}"))
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))
     archive = shutil.make_archive(
         str(ROOT / "reports" / "SHIFT-ANN_Evidence"), "zip", root_dir=OUT

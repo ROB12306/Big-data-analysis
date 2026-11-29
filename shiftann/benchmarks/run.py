@@ -20,6 +20,7 @@ from time import perf_counter_ns, process_time_ns
 import numpy as np
 import pandas as pd
 import yaml
+import faiss
 
 from shiftann.data import recall_at_k
 
@@ -136,6 +137,8 @@ class WindowRecord:
     eval_cpu_s: float
     maintenance_budget_s: float
     adaptive_prune: bool
+    control_recall: float
+    control_probe_evals: int
     update_wall_ms: float
     maintenance_wall_ms: float
     online_mean_ms: float
@@ -160,6 +163,78 @@ def _measure(fn):
     cpu = (process_time_ns() - start_cpu) / 1e9
     wall_ms = (perf_counter_ns() - start_wall) / 1e6
     return value, cpu, wall_ms
+
+
+def _control_probe_for_recall(
+    backend: DynamicIVF,
+    monitor_queries: np.ndarray,
+    *,
+    start_probe: int,
+    max_probe: int,
+    target_recall: float,
+    k: int,
+    threads: int,
+) -> tuple[int, float, float, int]:
+    """Choose nprobe from exact recall on a disjoint monitoring sample.
+
+    The exact ground truth is built over the current live set. This is charged
+    to monitoring CPU and never touches the held-out evaluation queries.
+    """
+    start_wall = perf_counter_ns()
+    start_cpu = process_time_ns()
+    live_positions = np.flatnonzero(backend.alive)
+    live_vectors = np.ascontiguousarray(backend.vectors[live_positions], dtype=np.float32)
+    live_ids = backend.ids[live_positions]
+    faiss.omp_set_num_threads(max(1, threads))
+    exact = faiss.IndexFlatL2(backend.dim)
+    exact.add(live_vectors)
+    _, labels = exact.search(
+        np.ascontiguousarray(monitor_queries, dtype=np.float32),
+        int(k),
+    )
+    truth = live_ids[labels]
+
+    saved_hits = backend.query_hits_window.copy()
+    saved_prev = backend.query_hits_prev.copy()
+    saved_temperature = backend.query_temperature.copy()
+    evaluations = 0
+    step = max(1, int(round(start_probe * 0.10)))
+
+    def evaluate(probe: int) -> float:
+        nonlocal evaluations
+        result = backend.query(monitor_queries, probe, k=k)
+        evaluations += 1
+        return recall_at_k(result.ids, truth)
+
+    current = min(max(1, start_probe), max_probe)
+    recall = evaluate(current)
+    chosen = current
+    chosen_recall = recall
+    if recall < target_recall:
+        # Geometric expansion reaches a usable probe within a few exact
+        # evaluations even when the initial probe is very small.
+        while current < max_probe and evaluations < 7:
+            current = min(
+                max_probe,
+                max(current + 1, int(round(current * 1.6))),
+            )
+            recall = evaluate(current)
+            chosen = current
+            chosen_recall = recall
+            if recall >= target_recall:
+                break
+    elif recall > target_recall + 0.02 and current > 1:
+        candidate = max(1, current - step)
+        candidate_recall = evaluate(candidate)
+        if candidate_recall >= target_recall:
+            chosen = candidate
+            chosen_recall = candidate_recall
+
+    backend.query_hits_window = saved_hits
+    backend.query_hits_prev = saved_prev
+    backend.query_temperature = saved_temperature
+    cpu = (process_time_ns() - start_cpu) / 1e9
+    return chosen, chosen_recall, cpu, evaluations
 
 
 def _run_method(
@@ -257,8 +332,9 @@ def _run_method(
         online_cpu = online_mean = online_p95 = 0.0
         scanned_mean = candidate_mean = 0.0
         aps_target = getattr(method, "aps_target", None)
-        if event.window > 0 and len(event.online_rows):
-            k_scaled = max(
+        planned_probe = min(
+            int(backend.active.sum()),
+            max(
                 1,
                 int(
                     round(
@@ -267,14 +343,50 @@ def _run_method(
                         / max(backend.base_nlist, 1)
                     )
                 ),
-            )
-            effective_probe = min(
+            ),
+        )
+        if decision.nprobe_multiplier != 1.0:
+            planned_probe = min(
                 int(backend.active.sum()),
                 max(
-                    k_scaled,
-                    int(round(k_scaled * decision.nprobe_multiplier)),
+                    planned_probe,
+                    int(round(planned_probe * decision.nprobe_multiplier)),
                 ),
             )
+        control_cpu = 0.0
+        control_recall = 0.0
+        control_evals = 0
+        monitor_source = getattr(method, "recall_monitor_source", "validation")
+        if monitor_source == "online":
+            monitor_rows = np.asarray(event.online_rows[:32], dtype=np.int64)
+        else:
+            monitor_rows = np.asarray(
+                workload.metadata.get("monitor_rows", []), dtype=np.int64
+            )
+        if (
+            getattr(method, "recall_control", False)
+            and event.window > 0
+            and len(monitor_rows) > 0
+        ):
+            monitor_queries = np.ascontiguousarray(
+                workload.queries[monitor_rows], dtype=np.float32
+            )
+            max_control_probe = min(
+                int(backend.active.sum()),
+                max(planned_probe, planned_probe * 2),
+            )
+            planned_probe, control_recall, control_cpu, control_evals = (
+                _control_probe_for_recall(
+                    backend,
+                    monitor_queries,
+                    start_probe=planned_probe,
+                    max_probe=max_control_probe,
+                    target_recall=float(getattr(method, "recall_target", 0.90)),
+                    k=config.k,
+                    threads=config.threads,
+                )
+            )
+        if event.window > 0 and len(event.online_rows):
             online_queries = np.ascontiguousarray(
                 workload.queries[event.online_rows], dtype=np.float32
             )
@@ -282,14 +394,14 @@ def _run_method(
                 lambda: (
                     backend.query_geometric_aps(
                         online_queries,
-                        effective_probe,
+                        planned_probe,
                         target_recall=aps_target,
                         k=config.k,
                     )
                     if aps_target is not None
                     else backend.query(
                         online_queries,
-                        effective_probe,
+                        planned_probe,
                         k=config.k,
                         adaptive_prune=use_adaptive_prune,
                     )
@@ -304,20 +416,7 @@ def _run_method(
         eval_queries = np.ascontiguousarray(
             workload.queries[event.eval_rows], dtype=np.float32
         )
-        eval_probe = min(
-            int(backend.active.sum()),
-            max(
-                1,
-                int(
-                    round(
-                        initial_nprobe
-                        * backend.active.sum()
-                        / max(backend.base_nlist, 1)
-                        * decision.nprobe_multiplier
-                    )
-                ),
-            ),
-        )
+        eval_probe = planned_probe
         eval_result, eval_cpu, _ = _measure(
             lambda: (
                 backend.query_geometric_aps(
@@ -382,13 +481,15 @@ def _run_method(
                 update_topk_share=float(state.update_topk_share),
                 update_hhi=float(state.update_hhi),
                 update_cpu_s=float(update_cpu),
-                monitor_cpu_s=float(state_cpu),
+                monitor_cpu_s=float(state_cpu + control_cpu),
                 diagnostic_cpu_s=float(diagnostic_cpu),
                 maintenance_cpu_s=float(maintenance_cpu),
                 online_cpu_s=float(online_cpu),
                 eval_cpu_s=float(eval_cpu),
                 maintenance_budget_s=float(getattr(method, "budget_s", 0.0)),
                 adaptive_prune=use_adaptive_prune,
+                control_recall=float(control_recall),
+                control_probe_evals=int(control_evals),
                 update_wall_ms=float(update_wall_ms),
                 maintenance_wall_ms=float(maintenance_wall),
                 online_mean_ms=float(online_mean),

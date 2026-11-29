@@ -5,6 +5,7 @@ import numpy as np
 from shiftann.benchmarks.ivf import DynamicIVF
 from shiftann.benchmarks.ivf import IndexState
 from shiftann.benchmarks.methods import ShiftRouter
+from shiftann.benchmarks.run import _control_probe_for_recall
 from shiftann.data import recall_at_k
 
 
@@ -191,3 +192,24 @@ def test_geometric_aps_uses_early_termination_with_high_overlap():
     overlap = hits / full.ids.size
     assert aps.lists_scanned.mean() < full.lists_scanned.mean()
     assert overlap > 0.95
+
+
+def test_recall_control_increases_probe_to_monitor_target():
+    rng = np.random.default_rng(31)
+    vectors = rng.standard_normal((4000, 12), dtype=np.float32)
+    queries = rng.standard_normal((24, 12), dtype=np.float32)
+    index = DynamicIVF(12, 32, 5000, seed=8, threads=1)
+    index.build(vectors[:3600], np.arange(3600))
+    probe, recall, cpu, evaluations = _control_probe_for_recall(
+        index,
+        queries,
+        start_probe=1,
+        max_probe=32,
+        target_recall=0.95,
+        k=10,
+        threads=1,
+    )
+    assert probe >= 1
+    assert recall >= 0.95
+    assert cpu >= 0.0
+    assert evaluations >= 1

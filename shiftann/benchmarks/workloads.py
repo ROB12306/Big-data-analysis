@@ -155,6 +155,7 @@ def build_prepared_workload(
             "source": str(data.path),
             "hotspot_group": list(stream.hotspot_group),
             "future_rows": int(len(stream.future_rows)),
+            "monitor_rows": np.sort(data.validation[:32]).tolist(),
         },
     )
 
@@ -239,6 +240,7 @@ def build_candor_sift_workload(
             "calibration_rows": np.sort(query_order[:n_cal]).tolist(),
             "online_rows": online_rows.tolist(),
             "eval_rows": eval_rows.tolist(),
+            "monitor_rows": np.sort(query_order[:n_cal][:32]).tolist(),
             "official_harness": False,
         },
     )
