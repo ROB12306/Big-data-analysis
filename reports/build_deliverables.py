@@ -92,7 +92,7 @@ def build_docx(aggregate, seeds, paired, glove):
         "monitor improves the decision. We evaluate Quake IVF on full SIFT1M with "
         "650k initial live vectors, 12 streaming windows, exact live-set top-10 at "
         "every checkpoint, and three held-out workload seeds. Under write-heavy "
-        "growth or fixed-size churn, Frozen p95 latency rises by roughly 40--50%, "
+        "growth or fixed-size churn, Frozen p95 latency rises by roughly 29--53%, "
         "while three periodic maintenance calls recover it. Under query-only drift, "
         "the same maintenance has no quality benefit and costs about 0.7--0.8 s of "
         "scheduler CPU. A write-activity gate matches periodic maintenance in "
@@ -194,7 +194,7 @@ def build_docx(aggregate, seeds, paired, glove):
 
     doc.add_heading("3. Results", level=1)
     doc.add_heading("3.1 What degrades: latency, not recall", level=2)
-    frozen = seeds[seeds.method == "Frozen"].copy()
+    frozen = seeds[(seeds.method == "Frozen") & seeds.scenario.isin(["S3", "S5"])].copy()
     frozen_h1 = frozen.groupby("scenario", as_index=False).agg(
         p95_max_increase_median=("p95_increase_max_pct", "median"),
         p95_max_increase_min=("p95_increase_max_pct", "min"),
@@ -203,7 +203,7 @@ def build_docx(aggregate, seeds, paired, glove):
     )
     doc.add_paragraph(
         "Frozen Recall@10 remains between 0.91 and 0.93 in all three scenarios, but "
-        "the maximum checkpoint p95 increases by roughly 40--50% under S3 and S5. "
+        "the maximum checkpoint p95 increases by roughly 29--53% under S3 and S5. "
         "The degradation is therefore a tail-latency and structural-imbalance "
         "problem, not a recall collapse. A trigger that only watches recall would "
         "miss it."
@@ -257,13 +257,14 @@ def build_docx(aggregate, seeds, paired, glove):
     ]
     add_table(doc, paired[pair_cols].round(4), pair_cols)
     doc.add_paragraph(
-        "UpdateGate and SHIFT-Maint spend the same three maintenance calls as Clock "
-        "in write-heavy S3 and S5, with p95 and recall within measurement noise. The "
-        "important difference appears in S2: with queries moving but no writes, "
-        "both gates skip maintenance, preserving recall and p95 while saving roughly "
-        "0.7--0.8 s of scheduler CPU. Fixed-region query monitoring adds about "
-        "0.1--0.3 s over the same run and does not improve the decision. The monitor "
-        "therefore does not pay for itself at this scale."
+        "UpdateGate matches Clock's three calls in write-heavy S3 and S5, with p95 "
+        "and recall within measurement noise and slightly lower or equal total CPU. "
+        "SHIFT-Maint sometimes skips one churn call, but its monitor erases the "
+        "saving. The important difference appears in S2: with queries moving but no "
+        "writes, both gates skip maintenance, preserving recall and median p95 "
+        "while saving roughly 0.7--0.8 s of scheduler CPU. Fixed-region query "
+        "monitoring adds about 0.1--0.3 s over the same run and does not improve "
+        "the decision. The monitor therefore does not pay for itself at this scale."
     )
     fig = REPORT / "figures" / "S2_p95.png"
     if fig.exists():
@@ -274,7 +275,8 @@ def build_docx(aggregate, seeds, paired, glove):
 
     doc.add_heading("3.4 Why not simply scan more", level=2)
     doc.add_paragraph(
-        "ScanOnly doubles nprobe. It raises recall by 5--7 percentage points, but "
+        "In the pilot seed, ScanOnly doubles nprobe. It raises recall by 5--7 "
+        "percentage points, but "
         "the evaluation p95 grows by roughly 80--90% because the extra partitions "
         "are scanned on every request. Under a fixed SLO, buying recall above the "
         "target with a large latency penalty is not a competitive use of CPU. "
@@ -334,6 +336,27 @@ def build_docx(aggregate, seeds, paired, glove):
         "batch-delete patch. The exact ground truth is recomputed for the current "
         "live set at every checkpoint, never reused from the static SIFT labels."
     )
+
+    doc.add_heading("Appendix A. Held-out seed-level outcomes", level=1)
+    doc.add_paragraph(
+        "The table reports every held-out seed rather than only the median. "
+        "Quake maintenance has a small structural nondeterminism, so differences "
+        "below about 5% in p95 are treated as timing noise. The test queries are "
+        "disjoint from the validation queries used for nprobe selection."
+    )
+    seed_cols = [
+        "scenario",
+        "seed",
+        "method",
+        "recall_mean",
+        "p95_median_ms",
+        "calls",
+        "maintenance_cpu_s",
+        "monitor_cpu_s",
+        "overhead_cpu_s",
+    ]
+    seed_table = seeds[seed_cols].copy().sort_values(["scenario", "seed", "method"])
+    add_table(doc, seed_table.round(4), seed_cols)
 
     doc.add_heading("References", level=1)
     refs = [
@@ -453,7 +476,7 @@ def build_pptx(aggregate, seeds, paired):
     add_textbox(
         slide, 8.5, 1.7, 4.2, 4.8,
         "Frozen recall stays 0.91–0.93.\n\n"
-        "Maximum p95 rises ≈40–50% under S3/S5.\n\n"
+        "Maximum p95 rises ≈29–53% under S3/S5.\n\n"
         "Recall-only triggers miss the failure.",
         size=20, color=teal,
     )
@@ -478,7 +501,7 @@ def build_pptx(aggregate, seeds, paired):
     )
     add_textbox(
         slide, 0.9, 2.9, 11.6, 3.8,
-        "Clock: 3 calls, ≈0.78 s scheduler CPU, no quality gain\n"
+        "Clock: 3 calls, ≈0.8 s scheduler CPU, no quality gain\n"
         "UpdateGate / SHIFT-Maint: 0 calls, quality unchanged\n"
         "Region monitor: 0.1–0.3 s extra, no decision advantage\n\n"
         "The write signal already contains the decision.",

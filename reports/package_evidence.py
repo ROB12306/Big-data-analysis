@@ -46,6 +46,8 @@ def main():
         (ROOT / "docs/PROJECT_AUDIT.md", "docs/PROJECT_AUDIT.md"),
         (ROOT / "docs/LITERATURE_MATRIX.md", "docs/LITERATURE_MATRIX.md"),
         (ROOT / "docs/RESEARCH_PROTOCOL.md", "docs/RESEARCH_PROTOCOL.md"),
+        (ROOT / "docs/GO_NO_GO.md", "docs/GO_NO_GO.md"),
+        (ROOT / "docs/CORRECTIONS.md", "docs/CORRECTIONS.md"),
         (ROOT / "patches/quake-delete-map.patch", "patches/quake-delete-map.patch"),
     ]
     for path, label in candidates:

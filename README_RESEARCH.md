@@ -44,5 +44,24 @@ the drift boundary.
 
 - `docs/PROJECT_AUDIT.md`: what the old evidence proves and does not prove.
 - `docs/LITERATURE_MATRIX.md`: verified prior work and the decision-level gap.
+- `docs/RESEARCH_PROTOCOL.md`: pre-declared workload, policies and gates.
+- `docs/GO_NO_GO.md`: final held-out decision.
+- `docs/CORRECTIONS.md`: how the full-scale evidence changes the midterm claims.
 - `patches/quake-delete-map.patch`: correctness fix for the pinned Quake tree.
+
+## Final Evidence
+
+The held-out run is `results/final-test` (test query pool, seeds 45–47). The
+final report and talk are:
+
+- `reports/SHIFT-ANN_Final_Report.pdf` and `.docx`
+- `reports/SHIFT-ANN_Final_Talk.pdf` and `.pptx`
+- `reports/SHIFT-ANN_Evidence.zip` (window records, summaries, figures, docs,
+  patch and SHA-256 manifest)
+
+The measured answer is conditional: write-gated maintenance matches Clock in
+write-heavy S3/S5 and skips all maintenance in query-only S2, saving about
+0.8 s of scheduler CPU without quality loss. The fixed-region query monitor
+adds 0.1–0.3 s and does not improve the decision, so it is reported as a
+negative/boundary result rather than the final method.
 

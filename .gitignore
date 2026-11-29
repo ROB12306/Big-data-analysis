@@ -15,6 +15,7 @@ results/_truth/
 results/smoke*/
 results/pilot*/
 Group-project.zip
+reports/evidence/
 *.hdf5
 *.npy
 *.npz

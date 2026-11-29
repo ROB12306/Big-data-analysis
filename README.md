@@ -1,5 +1,11 @@
 # SHIFT-ANN · 动态向量检索中的索引维护
 
+> **2026-11-29 更新：** 50k Pilot 之后已用全量 SIFT1M、测试查询和 seeds 45-47
+> 重做实验。新的结论和交付物在 `README_RESEARCH.md`、`reports/` 与
+> `docs/GO_NO_GO.md`。旧 Notebook 的负结果保留为历史证据，固定区域监测器
+> 没有被提升为最终方法；最终最强的简单策略是写入门控维护。下面 1-5 节
+> 描述的仍是旧 50k 运行，不要把它们当作新实验。
+
 DS4083 Big Data Analytics 课程项目。我们用真实 SIFT 向量和可复现的模拟负载，研究动态索引在数据增删、查询热点转移时是否需要维护，以及维护后节省的查询 CPU 能否覆盖维护成本。
 
 **当前版本已在 Kaggle CPU 上完成第 1–22 节。** 组员可以直接打开带输出的 [实验 Notebook](shift-ann-dynamic-vector-search.ipynb) 查看代码、表格和图。这里记录该次运行的结果。
