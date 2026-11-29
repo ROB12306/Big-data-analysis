@@ -10,9 +10,10 @@ The full-scale study changes four claims:
 2. **The fixed monitoring lattice is not a demonstrated advantage.** It adds
    1–3% online CPU and does not beat a zero-monitor write gate. The lattice is
    useful as a diagnostic, not as the contribution.
-3. **A tuned clock is not a strawman.** Clock recovers the S3/S5 tail with
-   three calls and is the strongest simple baseline. The correct comparison is
-   a cost-quality frontier, not an assumed superiority over Clock.
+3. **A tuned clock is not a strawman.** A period-2 Clock with six calls per
+   12-window stream recovers the S3/S5 tail and is the strongest simple
+   baseline. The correct comparison is a cost-quality frontier, not an assumed
+   superiority over Clock.
 4. **Query drift alone does not justify maintenance.** S2 skips all maintenance
    with no recall or p95 loss. The write activity, not query movement alone,
    determines whether maintenance has work to do.

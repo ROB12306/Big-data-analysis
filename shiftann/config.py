@@ -57,6 +57,7 @@ class RunConfig:
     )
     budget_fractions: list[float] = field(default_factory=lambda: [0.05, 0.15, 0.40])
     clock_periods: list[int] = field(default_factory=lambda: [2, 4, 6])
+    update_threshold: int = 20_000
     out_dir: str = "results"
     run_name: str = "pilot-sift"
     seed: int = 42

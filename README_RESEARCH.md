@@ -59,9 +59,9 @@ final report and talk are:
 - `reports/SHIFT-ANN_Evidence.zip` (window records, summaries, figures, docs,
   patch and SHA-256 manifest)
 
-The measured answer is conditional: write-gated maintenance matches Clock in
-write-heavy S3/S5 and skips all maintenance in query-only S2, saving about
-0.8 s of scheduler CPU without quality loss. The fixed-region query monitor
+The measured answer is conditional: write-gated maintenance matches the
+period-2 Clock in write-heavy S3/S5 and skips all maintenance in query-only S2,
+saving about 1.1 s of scheduler CPU without quality loss. The fixed-region query monitor
 adds 0.1–0.3 s and does not improve the decision, so it is reported as a
 negative/boundary result rather than the final method.
 

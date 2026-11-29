@@ -51,10 +51,10 @@ same CPU ledger as maintenance.
 ## Policies
 
 - Frozen: no maintenance.
-- Clock: maintenance every four windows.
+- Clock: maintenance every two windows.
 - ScanOnly: double `nprobe`, no maintenance.
-- UpdateGate: at the same four-window opportunities, maintains only when at
-  least 20k updates arrived since the last call. It has no monitor cost.
+- UpdateGate: at the same two-window opportunities, maintains only when at
+  least 10k updates arrived since the last call. It has no monitor cost.
 - SHIFT-Maint: fixed-region weighted growth and residual risk at the same
   opportunities. This is the monitor ablation.
 - SHIFT-Arbitrate: exploratory probe-based policy from the pilot. It is not part

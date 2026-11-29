@@ -95,7 +95,7 @@ def make_policies(config: RunConfig, budget_fraction: float, clock_period: int):
         "Frozen": Frozen(),
         "Clock": Clock(clock_period),
         "ScanOnly": ScanOnly(2.0),
-        "UpdateGate": UpdateGate(threshold=20_000, period=clock_period),
+        "UpdateGate": UpdateGate(threshold=config.update_threshold, period=clock_period),
         "SHIFT-Maint": ShiftMaint(period=clock_period),
         "SHIFT-Arbitrate": ShiftArbitrate(period=clock_period),
     }

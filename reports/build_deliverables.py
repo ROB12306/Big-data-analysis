@@ -14,9 +14,10 @@ from pptx.util import Pt as PPt
 
 
 ROOT = Path(__file__).resolve().parents[1]
-REPORT = ROOT / "results" / "report-final-test"
+REPORT = ROOT / "results" / "report-writegate2"
 GLOVE = ROOT / "results" / "report-glove"
 REBUILD = ROOT / "results" / "final-test-rebuild" / "rebuild_reference.csv"
+PREDICT = ROOT / "results" / "final-writegate2-predictive" / "risk_predictive_summary.csv"
 OUT = ROOT / "reports"
 
 
@@ -30,7 +31,41 @@ def load_tables():
     paired = pd.read_csv(REPORT / "paired_vs_clock_summary.csv")
     glove = pd.read_csv(GLOVE / "seed_summary.csv")
     rebuild = pd.read_csv(REBUILD) if REBUILD.exists() else pd.DataFrame()
-    return aggregate, seeds, paired, glove, rebuild
+    predict = pd.read_csv(PREDICT) if PREDICT.exists() else pd.DataFrame()
+    return aggregate, seeds, paired, glove, rebuild, predict
+
+
+def clock_budget_table():
+    rows = []
+    sources = [
+        ("2", ROOT / "results" / "final-writegate2" / "window_records.csv", 6),
+        ("4", ROOT / "results" / "final-test" / "window_records.csv", 3),
+        ("8", ROOT / "results" / "clock-sweep-8" / "window_records.csv", 1),
+    ]
+    for period, path, calls in sources:
+        if not path.exists():
+            continue
+        frame = pd.read_csv(path)
+        frame = frame[(frame.method == "Clock") & (frame.window > 0)]
+        per_seed = (
+            frame.groupby(["scenario", "stream_seed"], as_index=False)
+            .agg(
+                recall=("eval_recall", "mean"),
+                p95=("eval_p95_ms", "median"),
+                maintenance=("maintenance_cpu_s", "sum"),
+            )
+        )
+        med = (
+            per_seed.groupby("scenario", as_index=False)
+            .agg(
+                recall_median=("recall", "median"),
+                p95_median_ms=("p95", "median"),
+                maintenance_cpu_median_s=("maintenance", "median"),
+            )
+            .assign(period=int(period), calls=int(calls))
+        )
+        rows.append(med)
+    return pd.concat(rows, ignore_index=True) if rows else pd.DataFrame()
 
 
 def add_table(doc: Document, frame: pd.DataFrame, columns: list[str], widths: list[float] | None = None):
@@ -60,7 +95,7 @@ def add_table(doc: Document, frame: pd.DataFrame, columns: list[str], widths: li
     return table
 
 
-def build_docx(aggregate, seeds, paired, glove, rebuild):
+def build_docx(aggregate, seeds, paired, glove, rebuild, predict):
     doc = Document()
     section = doc.sections[0]
     section.top_margin = Inches(0.75)
@@ -94,9 +129,10 @@ def build_docx(aggregate, seeds, paired, glove, rebuild):
         "monitor improves the decision. We evaluate Quake IVF on full SIFT1M with "
         "650k initial live vectors, 12 streaming windows, exact live-set top-10 at "
         "every checkpoint, and three held-out workload seeds. Under write-heavy "
-        "growth or fixed-size churn, Frozen p95 latency rises by roughly 29--53%, "
-        "while three periodic maintenance calls recover it. Under query-only drift, "
-        "the same maintenance has no quality benefit and costs about 0.7--0.8 s of "
+        "growth or fixed-size churn, Frozen p95 latency rises by roughly 31--50%, "
+        "while a period-2 clock with six maintenance calls recovers it. Under "
+        "query-only drift, the same maintenance has no quality benefit and costs "
+        "about 1.1 s of "
         "scheduler CPU. A write-activity gate matches periodic maintenance in "
         "write-heavy regimes while skipping all maintenance under query-only drift. "
         "A fixed-region query-aware monitor adds 1--3% CPU and does not produce a "
@@ -182,14 +218,15 @@ def build_docx(aggregate, seeds, paired, glove, rebuild):
         "Quake delete path to remove a reproducible batch-deletion crash; the patch "
         "does not change split or search semantics. Timing uses process CPU time, "
         "separately accounting for monitoring, maintenance, online query and update "
-        "work. The main comparison uses the same four-window decision opportunities "
-        "for Clock, UpdateGate and SHIFT."
+        "work. The final comparison uses two-window decision opportunities for "
+        "Clock, UpdateGate and SHIFT."
     )
     doc.add_paragraph(
-        "Frozen performs no maintenance. Clock maintains every four windows. "
-        "UpdateGate performs the same calls only if at least 20k updates occurred "
-        "since the previous call. SHIFT-Maint uses a fixed-region risk estimate with "
-        "the same opportunity and threshold. ScanOnly doubles nprobe and does no "
+        "Frozen performs no maintenance. Clock maintains every two windows; a "
+        "four- and eight-window cadence sweep is reported below. UpdateGate performs "
+        "the same calls only if at least 10k updates occurred since the previous "
+        "call. SHIFT-Maint uses a fixed-region risk estimate with the same "
+        "opportunity. ScanOnly doubles nprobe and does no "
         "maintenance. All results below use test queries and workload seeds 45--47, "
         "which were not used for policy design."
     )
@@ -205,7 +242,7 @@ def build_docx(aggregate, seeds, paired, glove, rebuild):
     )
     doc.add_paragraph(
         "Frozen Recall@10 remains between 0.91 and 0.93 in all three scenarios, but "
-        "the maximum checkpoint p95 increases by roughly 29--53% under S3 and S5. "
+        "the maximum checkpoint p95 increases by roughly 31--50% under S3 and S5. "
         "The degradation is therefore a tail-latency and structural-imbalance "
         "problem, not a recall collapse. A trigger that only watches recall would "
         "miss it."
@@ -241,11 +278,11 @@ def build_docx(aggregate, seeds, paired, glove, rebuild):
     ]
     add_table(doc, aggregate[table_cols].round(4), table_cols)
     doc.add_paragraph(
-        "Clock recovers the S3 and S5 tail from the Frozen trajectory with three "
-        "calls. Its p95 is close to the best observed schedule, and its memory and "
-        "implementation cost are trivial. This reproduces the caution from the 2026 "
-        "matched-budget graph study: a tuned clock is a hard baseline for trigger "
-        "research."
+        "A period-2 Clock recovers the S3 and S5 tail from the Frozen trajectory "
+        "with six calls. The period-4 Clock uses three calls and spends slightly "
+        "less maintenance CPU, but under-maintains S3. This reproduces the caution "
+        "from the 2026 matched-budget graph study: a tuned clock is a hard baseline "
+        "for trigger research."
     )
     if not rebuild.empty:
         rebuild_agg = (
@@ -278,15 +315,28 @@ def build_docx(aggregate, seeds, paired, glove, rebuild):
     ]
     add_table(doc, paired[pair_cols].round(4), pair_cols)
     doc.add_paragraph(
-        "UpdateGate matches Clock's three calls in write-heavy S3 and S5, with p95 "
+        "UpdateGate matches Clock's six calls in write-heavy S3 and S5, with p95 "
         "and recall within measurement noise and slightly lower or equal total CPU. "
         "SHIFT-Maint sometimes skips one churn call, but its monitor erases the "
         "saving. The important difference appears in S2: with queries moving but no "
         "writes, both gates skip maintenance, preserving recall and median p95 "
-        "while saving roughly 0.7--0.8 s of scheduler CPU. Fixed-region query "
+        "while saving roughly 1.1 s of scheduler CPU. Fixed-region query "
         "monitoring adds about 0.1--0.3 s over the same run and does not improve "
         "the decision. The monitor therefore does not pay for itself at this scale."
     )
+    if not predict.empty:
+        predictive_table = predict[
+            ["scenario", "feature", "target", "seeds", "median_rho"]
+        ].round(4)
+        doc.add_paragraph(
+            "The monitor is not uninformative. Per-seed Spearman correlations show "
+            "that fixed-region risk predicts the next-window p95 change (median "
+            "rho 0.60 on S3, 0.67 on S5) but not the next-window recall drop. Query "
+            "shift alone is not a leading indicator. The monitor is therefore a "
+            "useful diagnostic, but its cost is not repaid by a better maintenance "
+            "decision than a write counter."
+        )
+        add_table(doc, predictive_table, list(predictive_table.columns))
     fig = REPORT / "figures" / "S2_p95.png"
     if fig.exists():
         doc.add_picture(str(fig), width=Inches(6.2))
@@ -306,7 +356,33 @@ def build_docx(aggregate, seeds, paired, glove, rebuild):
         "serving cost."
     )
 
-    doc.add_heading("3.5 Cross-dataset boundary", level=2)
+    doc.add_heading("3.5 How strong is the tuned clock?", level=2)
+    budget = clock_budget_table()
+    text = (
+        "Period 2 gives six repair calls in 12 windows, period 4 gives three and "
+        "period 8 gives one. On S3 the three-call Clock is not the strongest "
+        "matched-cost baseline: six calls improve median p95 at a small increase "
+        "in maintenance CPU. On S5 the improvement is monotone but with clear "
+        "diminishing returns. On S2 every cadence spends CPU without a quality "
+        "gain. The final write gate uses period 2 and a one-window write "
+        "threshold, so it matches the six-call Clock under writes and makes zero "
+        "calls under query-only drift."
+    )
+    doc.add_paragraph(text)
+    if not budget.empty:
+        budget = budget[
+            [
+                "scenario",
+                "period",
+                "calls",
+                "recall_median",
+                "p95_median_ms",
+                "maintenance_cpu_median_s",
+            ]
+        ].round(4)
+        add_table(doc, budget, list(budget.columns))
+
+    doc.add_heading("3.6 Cross-dataset boundary", level=2)
     if not glove.empty:
         glove_table = glove[
             ["scenario", "method", "recall_mean", "p95_median_ms", "calls", "overhead_cpu_s"]
@@ -485,7 +561,7 @@ def build_pptx(aggregate, seeds, paired):
     add_textbox(slide, 0.7, 1.5, 11.8, 4.8,
                 "12 windows · 10k updates/window · 1,200 online queries/window\n"
                 "S2 query-only shift · S3 aligned hotspot growth · S5 fixed-size churn\n"
-                "Frozen · Clock(4) · UpdateGate(20k) · SHIFT-Maint · ScanOnly\n"
+                "Frozen · Clock(2) · UpdateGate(10k) · SHIFT-Maint · ScanOnly\n"
                 "CPU ledger: maintenance + monitor + probe + extra online scan\n"
                 "Quake pinned at 0651c88…, one search thread, 512 partitions",
                 size=21)
@@ -497,7 +573,7 @@ def build_pptx(aggregate, seeds, paired):
     add_textbox(
         slide, 8.5, 1.7, 4.2, 4.8,
         "Frozen recall stays 0.91–0.93.\n\n"
-        "Maximum p95 rises ≈29–53% under S3/S5.\n\n"
+        "Maximum p95 rises ≈31–50% under S3/S5.\n\n"
         "Recall-only triggers miss the failure.",
         size=20, color=teal,
     )
@@ -508,7 +584,7 @@ def build_pptx(aggregate, seeds, paired):
         slide.shapes.add_picture(str(fig), PInches(0.8), PInches(1.5), width=PInches(7.4))
     add_textbox(
         slide, 8.5, 1.7, 4.2, 4.8,
-        "Three calls over 12 windows recover the tail.\n\n"
+        "Six calls over 12 windows recover the tail.\n\n"
         "No monitor. No tuning per query.\n\n"
         "Any adaptive scheduler must beat this.",
         size=20, color=gold,
@@ -522,7 +598,7 @@ def build_pptx(aggregate, seeds, paired):
     )
     add_textbox(
         slide, 0.9, 2.9, 11.6, 3.8,
-        "Clock: 3 calls, ≈0.8 s scheduler CPU, no quality gain\n"
+        "Clock: 6 calls, ≈1.1 s scheduler CPU, no quality gain\n"
         "UpdateGate / SHIFT-Maint: 0 calls, quality unchanged\n"
         "Region monitor: 0.1–0.3 s extra, no decision advantage\n\n"
         "The write signal already contains the decision.",
@@ -532,7 +608,8 @@ def build_pptx(aggregate, seeds, paired):
     slide = base("A fixed-region monitor does not pay for itself")
     add_textbox(
         slide, 0.7, 1.5, 11.8, 4.8,
-        "S3/S5: same three calls as Clock; monitor adds 0.14–0.30 s\n"
+        "S3: six calls like Clock; S5: four calls, still no win after monitor\n"
+        "Monitor adds 0.14–0.30 s\n"
         "S2: monitor adds cost and still skips maintenance\n"
         "Monitor overhead ≈1–3% of online CPU\n\n"
         "Result: write-gated maintenance is the simpler and stronger policy.",
@@ -599,8 +676,8 @@ def convert_pdf(path: Path):
 
 def main():
     OUT.mkdir(exist_ok=True)
-    aggregate, seeds, paired, glove, rebuild = load_tables()
-    docx_path = build_docx(aggregate, seeds, paired, glove, rebuild)
+    aggregate, seeds, paired, glove, rebuild, predict = load_tables()
+    docx_path = build_docx(aggregate, seeds, paired, glove, rebuild, predict)
     pptx_path = build_pptx(aggregate, seeds, paired)
     convert_pdf(docx_path)
     convert_pdf(pptx_path)
