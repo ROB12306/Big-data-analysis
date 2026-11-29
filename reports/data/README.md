@@ -88,3 +88,10 @@ Grouping queries by partition yields 5.18x CPU speedup on SIFT1M and 6.78x on
 GloVe with identical nprobe, candidate counts and distances. This quantifies
 the execution-side advantage of Quake. It does not supply per-query P95.
 
+## Grouped scan frontier (`bench-v18/`)
+
+The grouped path can spend saved CPU on wider probing. On SIFT1M, grouped
+nprobe 48 beats per-query nprobe 10 in recall and CPU. On GloVe, grouped
+nprobe 128 beats per-query nprobe 48 in recall and CPU. This is batch
+throughput/quality, not P95.
+

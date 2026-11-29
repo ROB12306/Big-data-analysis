@@ -74,3 +74,48 @@ python -m shiftann.benchmarks.grouped_scan_bench \
 ```
 
 Results: `reports/data/bench-v17/grouped_scan.csv`.
+
+## Frontier: More Probes Under the Same CPU
+
+The same-nprobe speedup understates the practical effect. We varied nprobe and
+measured exact Recall@10, CPU and QPS on 300 test queries against the initial
+live set.
+
+### SIFT1M, 650K live vectors
+
+| Path | nprobe | Recall@10 | CPU s | QPS |
+|---|---:|---:|---:|---:|
+| per-query | 10 | 0.9107 | 2.587 | 464 |
+| per-query | 20 | 0.9750 | 5.045 | 238 |
+| grouped | 10 | 0.9110 | 0.762 | 1575 |
+| grouped | 20 | 0.9753 | 1.099 | 1092 |
+| grouped | 32 | 0.9903 | 1.487 | 807 |
+| grouped | 48 | 0.9980 | 2.000 | 600 |
+| grouped | 64 | 0.9993 | 2.500 | 480 |
+
+At the per-query `nprobe=10` CPU budget (2.587 s), grouped `nprobe=48` uses
+2.000 s, raises recall from 0.9107 to 0.9980, and raises QPS from 464 to 600.
+
+### GloVe, 850K live vectors
+
+| Path | nprobe | Recall@10 | CPU s | QPS |
+|---|---:|---:|---:|---:|
+| per-query | 48 | 0.9303 | 13.158 | 91 |
+| per-query | 96 | 0.9657 | 26.104 | 46 |
+| grouped | 48 | 0.9303 | 2.283 | 526 |
+| grouped | 96 | 0.9657 | 3.989 | 301 |
+| grouped | 128 | 0.9763 | 5.083 | 236 |
+| grouped | 160 | 0.9847 | 6.209 | 193 |
+
+At the per-query `nprobe=48` budget (13.158 s), grouped `nprobe=128` uses
+5.083 s, raises recall from 0.9303 to 0.9763, and raises QPS from 91 to 236.
+
+This is the strongest Quake lesson so far:
+
+> In batch-serving deployments, the execution mode changes the cost-quality
+> frontier. CPU saved by grouped scanning can buy much wider probing, which
+> can dominate small maintenance gains in recall.
+
+It does not prove that maintenance is useless under drift. The frontier above
+is measured on the initial live set. The next experiment must run grouped
+scanning through the dynamic stream with maintenance disabled/enabled.

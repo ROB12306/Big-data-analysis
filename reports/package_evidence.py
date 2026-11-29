@@ -83,6 +83,7 @@ def main():
         (ROOT / "reports/build_benchmark_extension.py", "code/build_benchmark_extension.py"),
         (ROOT / "reports/build_router_update.py", "code/build_router_update.py"),
         (ROOT / "shiftann/benchmarks/grouped_scan_bench.py", "code/benchmarks/grouped_scan_bench.py"),
+        (ROOT / "shiftann/benchmarks/grouped_scan_frontier.py", "code/benchmarks/grouped_scan_frontier.py"),
         (ROOT / "reports/append_extension_to_final.py", "code/append_extension_to_final.py"),
         (ROOT / "reports/append_extension_to_talk.py", "code/append_extension_to_talk.py"),
         (ROOT / "tests/test_benchmark_ivf.py", "code/tests/test_benchmark_ivf.py"),
@@ -189,6 +190,12 @@ def main():
         manifest.append(add(path, f"figures/bench_v16/{path.name}"))
     for name in ("grouped_scan.csv", "grouped_scan.json", "README.md"):
         manifest.append(add(ROOT / "reports/data/bench-v17" / name, f"bench_v17/{name}"))
+    for name in (
+        "grouped_frontier_sift.csv",
+        "grouped_frontier_glove.csv",
+        "README.md",
+    ):
+        manifest.append(add(ROOT / "reports/data/bench-v18" / name, f"bench_v18/{name}"))
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))
     archive = shutil.make_archive(
         str(ROOT / "reports" / "SHIFT-ANN_Evidence"), "zip", root_dir=OUT

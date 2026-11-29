@@ -141,6 +141,17 @@ on SIFT1M (650K, nprobe 10) and 6.78x faster on GloVe (850K, nprobe 48).
 SIFT has zero distance mismatches and five equal-distance ID ties; GloVe has
 zero result mismatches. This is a separate throughput result, not a P95 claim.
 
+The frontier is more important than the raw speedup:
+
+- SIFT: per-query nprobe 10 = 0.9107 recall / 2.587 s; grouped nprobe 48 =
+  0.9980 / 2.000 s.
+- GloVe: per-query nprobe 48 = 0.9303 / 13.158 s; grouped nprobe 128 =
+  0.9763 / 5.083 s.
+
+At an equal or lower batch CPU budget, grouped execution can buy 4.6-8.7 pp
+more recall. This changes the maintenance-vs-scan tradeoff and motivates the
+next dynamic-stream batch experiment. It is not yet a claim about drift.
+
 ### Held-out seed 48
 
 The thresholds were frozen and seed 48 was used once, outside the tuning seeds:

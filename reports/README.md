@@ -21,6 +21,7 @@
 | `data/bench-v15/` | Closed-loop exact recall monitoring tradeoff |
 | `data/bench-v16/` | Periodic exact recall monitoring tradeoff |
 | `data/bench-v17/` | Multi-query grouped-scan throughput result |
+| `data/bench-v18/` | Grouped-scan recall/CPU frontier under matched budgets |
 
 Final held-out run: `results/final-writegate2`  
 Test query pool, workload seeds 45–47, SIFT1M, exact live-set Top-10.

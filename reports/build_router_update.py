@@ -41,7 +41,7 @@ def add_table(doc, frame, columns):
                     run.font.size = Pt(7.5)
 
 
-def build_docx(aggregate, paired, heldout, closed, grouped):
+def build_docx(aggregate, paired, heldout, closed, grouped, frontier):
     doc = Document()
     section = doc.sections[0]
     section.top_margin = Inches(0.7)
@@ -232,6 +232,18 @@ def build_docx(aggregate, paired, heldout, closed, grouped):
             "qps_grouped",
         ],
     )
+    doc.add_paragraph(
+        "Batch execution can buy more probes under the same CPU. On SIFT1M, "
+        "per-query nprobe 10 is 0.9107 recall / 2.587 s, while grouped nprobe "
+        "48 is 0.9980 / 2.000 s. On GloVe, per-query nprobe 48 is 0.9303 / "
+        "13.158 s, while grouped nprobe 128 is 0.9763 / 5.083 s. This is a "
+        "batch frontier, not a P95 result."
+    )
+    add_table(
+        doc,
+        frontier,
+        ["dataset", "path", "nprobe", "recall", "cpu_s", "qps"],
+    )
 
     path = OUT / "SHIFT-ANN_Router_Update_Report.docx"
     doc.save(path)
@@ -342,6 +354,16 @@ def build_pptx():
             "This is throughput, not a per-query P95 claim",
         ],
     )
+    add_slide(
+        prs,
+        "Grouped Scan Frontier",
+        [
+            "SIFT: per-query nprobe 10 = 0.9107 / 2.587 s; grouped nprobe 48 = 0.9980 / 2.000 s",
+            "GloVe: per-query nprobe 48 = 0.9303 / 13.158 s; grouped nprobe 128 = 0.9763 / 5.083 s",
+            "Equal or lower CPU buys 4.6-8.7 pp more recall",
+            "Next: replay dynamic stream in batch mode; P95 is separate",
+        ],
+    )
     path = OUT / "SHIFT-ANN_Router_Update_Talk.pptx"
     prs.save(path)
     return path
@@ -384,7 +406,38 @@ def main():
     ].copy()
     closed["calls"] = closed.calls.fillna(0).astype(int)
     grouped = pd.read_csv(ROOT / "reports" / "data" / "bench-v17" / "grouped_scan.csv")
-    docx_path = build_docx(aggregate, paired, heldout, closed, grouped)
+    sift = pd.read_csv(ROOT / "reports" / "data" / "bench-v18" / "grouped_frontier_sift.csv")
+    glove = pd.read_csv(ROOT / "reports" / "data" / "bench-v18" / "grouped_frontier_glove.csv")
+    frontier = pd.concat(
+        [
+            sift.assign(
+                path="per-query",
+                recall=sift.per_query_recall,
+                cpu_s=sift.per_query_cpu_s,
+                qps=sift.per_query_qps,
+            ),
+            sift.assign(
+                path="grouped",
+                recall=sift.grouped_recall,
+                cpu_s=sift.grouped_cpu_s,
+                qps=sift.grouped_qps,
+            ),
+            glove.assign(
+                path="per-query",
+                recall=glove.per_query_recall,
+                cpu_s=glove.per_query_cpu_s,
+                qps=glove.per_query_qps,
+            ),
+            glove.assign(
+                path="grouped",
+                recall=glove.grouped_recall,
+                cpu_s=glove.grouped_cpu_s,
+                qps=glove.grouped_qps,
+            ),
+        ],
+        ignore_index=True,
+    )[["dataset", "path", "nprobe", "recall", "cpu_s", "qps"]]
+    docx_path = build_docx(aggregate, paired, heldout, closed, grouped, frontier)
     pptx_path = build_pptx()
     convert_pdf(docx_path)
     convert_pdf(pptx_path)
