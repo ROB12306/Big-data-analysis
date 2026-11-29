@@ -1,0 +1,40 @@
+out_dir: results/bench-v2/candor
+root: data
+threads: 4
+workers: 8
+k: 10
+clock_period: 2
+min_partition_size: 40
+max_partition_size: 3000
+shift_budget_fraction: 0.15
+methods:
+  - Frozen
+  - PeriodicLocal
+  - PeriodicFull
+  - DeDrift
+  - SPFresh-LIRE
+  - Ada-IVF
+  - Quake-Cost
+  - GrowthScan
+  - SHIFT
+  - SHIFT-Budget
+  - SHIFT-Arbitrate
+benchmarks:
+  - name: candor-sift
+    dataset: sift
+    scenario: CANDOR
+    seed: 45
+    windows: 19
+    initial_size: 50000
+    inserts_per_window: 50000
+    online_per_window: 600
+    eval_queries: 300
+    hotspot_fraction: 0.95
+    drift_start: 1
+    eval_pool: test
+    nlist: 512
+    nprobes: [8, 12, 16, 24, 32, 48, 64]
+    target_recall: 0.90
+    calibration_queries: 300
+    candor_initial: 50000
+    candor_step: 50000

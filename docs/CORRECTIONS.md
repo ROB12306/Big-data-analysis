@@ -22,3 +22,40 @@ The old Notebook reports and PDFs remain at their original paths. Do not edit
 their measured tables in place; cite this file and the final report for the
 reinterpretation.
 
+## 2026-11-30: Streaming S5 event-order correction
+
+The original runner applied deletes before inserts inside a window. The S5
+generator constructs each window by inserting first and then choosing deletes
+from the updated live set, so a delete can target an ID inserted in the same
+window. Quake's remove operation ignores unknown IDs, which means the earlier
+S5 runs could silently under-delete instead of failing.
+
+The benchmark runner and `shiftann/runner.py` now apply inserts before deletes.
+The new S5 evidence is:
+
+- `results/bench-v3/sift-s5-v2/`
+- `results/bench-v3/glove-s5-v2/`
+- `reports/data/bench-v3/`
+
+**The old S5 absolute numbers in
+`results/final-writegate2` and `results/report-writegate2` must not be cited.**
+The old S3 and S2 conclusions are unaffected by this ordering bug; the S5
+maintenance-effect magnitude and live-set size are superseded by the corrected
+runs.
+
+## 2026-11-30: CANDOR protocol, not the official harness
+
+The CANDOR row uses the official SIFT runbook shape (50K initial, then 950K
+sequential inserts) and exact dynamic ground truth in the common Python
+backend. It does not use the official PyCANDY/C++ CANDOR harness. Results must
+be labelled `CANDOR-compatible protocol`, never `official CANDOR-Bench result`.
+
+## 2026-11-30: Paper-reproduced baselines
+
+DeDrift and Ada-IVF have no official code that could be found; SPFresh's
+official build requires the SPDK/SPTAG stack and was not executed. Those rows
+are paper-reproduced on the common IVF-Flat backend. The Quake row in the new
+extension is a reproduced cost-model scheduler; the earlier SHIFT runs use the
+compiled official Quake library. Do not label either row as an official
+three-system comparison.
+

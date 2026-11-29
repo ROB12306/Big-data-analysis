@@ -53,3 +53,56 @@ query monitor. The final claim is:
 The original SHIFT-Gate is not promoted to the final method. It remains a
 negative/boundary result and a useful ablation.
 
+## 2026-11-30 Revision after external baselines and three-benchmark study
+
+This revision does not delete the earlier SIFT1M conclusion. It narrows it.
+The new evidence is `docs/BENCHMARK_EXTENSION.md`,
+`reports/data/bench-v3/`, and the corrected S5 runs.
+
+### G1: Recoverable degradation
+
+**PASS with a workload qualifier.** SIFT/GloVe S3 and S5 degrade in tail
+latency or recall, but the mechanism differs. Under S3/CANDOR growth, the
+scanned fraction of the live set shrinks; under S5 churn, the live size is
+fixed and partition skew is the relevant pressure.
+
+### G2: Maintenance leverage
+
+**PARTIAL.** Local maintenance recovers about +1.04 pp recall and -6.2% p95 on
+SIFT S5 at roughly Frozen CPU. It recovers +0.71 pp recall and -10.9% raw p95
+on GloVe S5. It does not recover S3/CANDOR recall; scan width does. Full
+rebuilding buys 0.2-2.2 pp additional recall but costs 35-115% more serving CPU.
+
+### G3: Low-cost signal
+
+**PASS only as a gate, not as a predictor.** The top-8 write-list share
+separates local from diffuse writes without labels. The benchmark rule
+`top8_share >= max(0.10, 8/K)` makes 7 local repairs on SIFT/GloVe and zero on
+CANDOR. Correlation between current signals and next-window p95 change is only
+0.10-0.36 across SIFT/GloVe and is negative on CANDOR. A learned one-step
+predictor is not supported.
+
+### G4: Matched CPU / external baselines
+
+**NO universal win.** GrowthScan is Pareto-competitive on S3, SHIFT-Budget is
+the best low-budget method on S5, and scan-only is the only method that recovers
+CANDOR recall. Official-contract limitations apply: SPFresh/DeDrift/Ada-IVF are
+paper-reproduced, and CANDOR is a compatible protocol rather than the official
+harness.
+
+### Revised decision
+
+**GO for a boundary-framed paper; NO-GO for a universal "SHIFT beats periodic"
+claim.**
+
+The defensible thesis is:
+
+> Adaptive maintenance is worth its cost only when writes are spatially
+> concentrated and the live set is not growing enough to require a scan-fraction
+> correction. A write counter is necessary, but a concentration gate is the
+> missing decision variable.
+
+The next method step is a two-action controller that chooses between local
+repair and scan-width growth using the write-concentration histogram and the
+live-set growth rate, under one CPU budget.
+

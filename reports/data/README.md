@@ -29,3 +29,26 @@ The raw SIFT vectors are not stored in Git. They come from the public
 ANN-Benchmarks SIFT1M HDF5 file and are reproducible with
 `python -m shiftann prepare --dataset sift`.
 
+## Three-benchmark extension (`bench-v3/`)
+
+- `combined_windows.csv`: canonical SIFT1M, GloVe-1.2M and CANDOR-protocol
+  window records.
+- `aggregate_summary.csv`: medians over 3 seeds for SIFT/GloVe and the single
+  CANDOR-protocol run.
+- `paired_summary.csv`: paired differences against Frozen.
+- `prediction_analysis.csv`: Spearman correlations between causal signals and
+  the next-window p95/recall change.
+- `maintenance_effect_summary.csv`: immediate next-window effect of every
+  maintenance call.
+- `figures/`: recall and p95 curves plus a cost-quality scatter.
+
+Sources are listed in `combined_windows.csv` under `source_run`. The runbooks
+and exact commands are in `docs/BENCHMARK_EXTENSION.md`.
+
+Important labels:
+
+- SIFT1M/GloVe S5 use the corrected insert-then-delete stream.
+- DeDrift, SPFresh/LIRE, Ada-IVF and Quake-Cost are paper-reproduced on the
+  common IVF-Flat backend.
+- CANDOR is a CANDOR-compatible protocol, not the official PyCANDY/C++ harness.
+

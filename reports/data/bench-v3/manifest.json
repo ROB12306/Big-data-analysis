@@ -1,0 +1,21 @@
+{
+  "records": 1816,
+  "workloads": 13,
+  "methods": [
+    "Ada-IVF",
+    "DeDrift",
+    "Frozen",
+    "GrowthScan",
+    "PeriodicFull",
+    "PeriodicLocal",
+    "Quake-Cost",
+    "SHIFT",
+    "SHIFT-Arbitrate",
+    "SHIFT-Budget",
+    "SPFresh-LIRE"
+  ],
+  "timing_protocols": [
+    "one-worker-eight-threads",
+    "six-workers-four-threads"
+  ]
+}

@@ -49,3 +49,46 @@ signal's decision value must be measured directly.
 - Do not write a specific number attributed to CANDOR-Bench or the DEEM paper
   until its full text is read.
 
+## Baseline Reproduction Status (2026-11-30)
+
+| Work | Primary text read | Official code | This repository's status |
+|---|---|---|---|
+| Quake (OSDI 2025) | Full arXiv v2 PDF | `marius-team/quake`, pinned and patched | Earlier SHIFT runs use the compiled library. The extension's `Quake-Cost` row is a reproduced cost-model splitter on the common backend. |
+| SPFresh (SOSP 2023) | Full arXiv v1 PDF | `SPFresh/SPFresh` (SPDK/SPTAG stack) | LIRE-style split/merge/reassign reproduced on IVF-Flat. Official build not executed. |
+| Ada-IVF (2024) | Full arXiv v1 PDF | No official release found | Paper-reproduced local indicator and local reindex. |
+| DeDrift (ICCV 2023) | Full arXiv v1 PDF | No official release found; paper uses Faiss | DeDrift-Split reproduced: k largest + k2-k smallest, k2 clusters, K constant. |
+| CANDOR-Bench (SIGMOD 2026) | Official repository README/runbooks; paper DOI metadata only | `DataSysResearch/CANDOR-Bench` cloned | Runbook-shaped SIFT protocol and exact dynamic GT in the common harness. Official PyCANDY/C++ harness not executed. |
+
+Specific implementation notes from the primary texts:
+
+- DeDrift-Split collects the `k` largest clusters, chooses `k2 = ceil(|L1|/mu)`
+  (mu is the median cluster size), trains `k2` clusters on the union with the
+  smallest clusters, and replaces those `k2` lists. The paper reports Split as
+  robust to outlier content and Lazy as strong under smooth drift.
+- Ada-IVF uses a per-partition indicator over size imbalance and centroid drift,
+  weighted by read temperature, plus a global fallback. The paper reports
+  update-throughput gains over LIRE, not a matched CPU-budget scheduling win.
+- SPFresh/LIRE splits when a posting exceeds the maximum size, merges undersized
+  postings, and uses the NPA conditions to reassign only boundary candidates.
+  Its system result is for a billion-scale disk-backed index.
+- Quake's maintenance action is admitted only when the change in its predicted
+  partition cost is below a threshold; refinement is the dominant maintenance
+  cost and adaptive partition selection handles changing nprobe.
+- CANDOR's public runbook for SIFT starts at 50K and inserts in 2.5K batches;
+  search is issued after the insertion phase. Our extension checkpoints every
+  100K inserts so maintenance scheduling can be compared.
+
+## Correcting the Gap Claim
+
+The extension does not prove that no prior paper makes the trigger the
+treatment. It supports a narrower statement:
+
+> The public dynamic-IVF systems we could execute or faithfully reproduce do not
+> jointly evaluate (i) a fixed local mutation primitive, (ii) monitoring and
+> maintenance charged to one CPU ledger, (iii) scan-width growth as the competing
+> action, and (iv) workloads that separate write concentration from live-set
+> growth.
+
+This is a protocol/measurement gap, not a claim that the underlying components
+are novel.
+

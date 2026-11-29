@@ -6,8 +6,14 @@
 | `SHIFT-ANN_Final_Report.docx` | Editable report source |
 | `SHIFT-ANN_Final_Talk.pdf` | 10-slide presentation |
 | `SHIFT-ANN_Final_Talk.pptx` | Editable presentation source |
+| `SHIFT-ANN_Benchmark_Extension_Report.pdf` | 3-page English extension report with external baselines and three benchmarks |
+| `SHIFT-ANN_Benchmark_Extension_Report.docx` | Editable extension report source |
+| `SHIFT-ANN_Benchmark_Extension_Talk.pdf` | 6-slide extension presentation |
+| `SHIFT-ANN_Benchmark_Extension_Talk.pptx` | Editable extension presentation source |
 | `SHIFT-ANN_Evidence.zip` | Raw window records, summaries, figures, docs, patch and SHA-256 manifest |
 | `data/` | Git-tracked CSV/JSON copies of the final result tables and figures |
+| `data/bench-v3/` | Three-benchmark external-baseline extension: combined windows, summaries, prediction analysis, maintenance effects and figures |
+| `data/bench-v3/figures/` | SIFT1M, GloVe and CANDOR recall/p95 curves and cost-quality plot |
 
 Final held-out run: `results/final-writegate2`  
 Test query pool, workload seeds 45–47, SIFT1M, exact live-set Top-10.
@@ -16,4 +22,18 @@ The main measured result is conditional. Period-2 write-gated maintenance
 matches the period-2 Clock in write-heavy S3/S5 and skips all maintenance in
 query-only S2. The fixed-region query monitor predicts next-window p95 but does
 not improve the maintenance decision enough to pay for itself.
+
+The 2026-11-30 extension changes the conclusion from a universal write-gate
+claim to a boundary claim. See `docs/BENCHMARK_EXTENSION.md`. The key numbers:
+
+- SIFT1M S5: SHIFT-Budget 0.9057 Recall@10 / 3.90 ms p95 / 101.5 s serving CPU,
+  versus Frozen 0.9008 / 4.16 ms / 102.2 s and PeriodicFull 0.9131 / 3.40 ms /
+  210.5 s.
+- SIFT1M S3: GrowthScan 0.9156 / 4.25 ms / 115.8 s; SHIFT-Arbitrate 0.9168 /
+  4.34 ms / 125.8 s; Frozen 0.9026 / 3.94 ms / 106.7 s.
+- GloVe S5: SHIFT-Budget 0.8714 / 14.37 ms / 372.5 s; Frozen 0.8634 / 16.13 ms
+  / 411.0 s; PeriodicFull 0.8853 / 15.31 ms / 555.3 s.
+- CANDOR protocol: SHIFT-Budget matches Frozen (0.9806 / 6.12 ms / 119.6 s) with
+  zero maintenance calls; GrowthScan reaches 0.9948 but costs 196.9 s and
+  10.27 ms p95. Diffuse writes make local repair untargetable.
 

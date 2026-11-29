@@ -1,0 +1,38 @@
+out_dir: results/bench-smoke
+root: data
+threads: 2
+workers: 2
+k: 10
+clock_period: 2
+min_partition_size: 40
+max_partition_size: 1200
+shift_budget_fraction: 0.25
+methods:
+  - Frozen
+  - PeriodicLocal
+  - PeriodicFull
+  - DeDrift
+  - SPFresh-LIRE
+  - Ada-IVF
+  - Quake-Cost
+  - GrowthScan
+  - SHIFT
+  - SHIFT-Budget
+  - SHIFT-Arbitrate
+benchmarks:
+  - name: smoke-sift
+    dataset: sift
+    scenario: S3
+    seed: 45
+    windows: 3
+    initial_size: 50000
+    inserts_per_window: 5000
+    online_per_window: 100
+    eval_queries: 100
+    hotspot_fraction: 0.95
+    drift_start: 2
+    eval_pool: test
+    nlist: 64
+    nprobes: [4, 8, 12, 16]
+    target_recall: 0.80
+    calibration_queries: 100

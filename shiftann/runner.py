@@ -170,13 +170,13 @@ def run_stream(
         window = event.window
         update_start = process_time_ns()
         insert_cpu = delete_cpu = 0.0
-        if len(event.delete_ids):
-            delete_cpu, _ = backend.remove(event.delete_ids)
         if len(event.insert_rows):
             insert_cpu, _ = backend.add(
                 np.ascontiguousarray(data.base[event.insert_rows], dtype=np.float32),
                 data.base_ids[event.insert_rows].astype(np.int64),
             )
+        if len(event.delete_ids):
+            delete_cpu, _ = backend.remove(event.delete_ids)
         update_cpu = insert_cpu + delete_cpu + (process_time_ns() - update_start) / 1e9
 
         risk = query_shift = gap = overlap = monitor_cpu = probe_cpu = 0.0

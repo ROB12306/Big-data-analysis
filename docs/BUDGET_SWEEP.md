@@ -1,5 +1,10 @@
 # Clock Budget Sweep
 
+**Correction (2026-11-30):** The S5 table below predates the corrected
+insert-then-delete event order. Do not cite its S5 absolute values. The S2 and
+S3 rows are unaffected by the ordering bug. Corrected S5 results are in
+`reports/data/bench-v3/` and `docs/BENCHMARK_EXTENSION.md`.
+
 The final test uses the test query pool and workload seeds 45–47. All rows use
 the same maintenance primitive and nprobe=10. "Calls" is the number of
 maintenance calls per 12-window stream.

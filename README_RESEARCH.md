@@ -47,6 +47,8 @@ the drift boundary.
 - `docs/RESEARCH_PROTOCOL.md`: pre-declared workload, policies and gates.
 - `docs/GO_NO_GO.md`: final held-out decision.
 - `docs/CORRECTIONS.md`: how the full-scale evidence changes the midterm claims.
+- `docs/BENCHMARK_EXTENSION.md`: three-benchmark external-baseline study,
+  corrected S5 stream, baseline contracts, error analysis and SHIFT insights.
 - `patches/quake-delete-map.patch`: correctness fix for the pinned Quake tree.
 
 ## Final Evidence
@@ -64,4 +66,32 @@ period-2 Clock in write-heavy S3/S5 and skips all maintenance in query-only S2,
 saving about 1.1 s of scheduler CPU without quality loss. The fixed-region query monitor
 adds 0.1–0.3 s and does not improve the decision, so it is reported as a
 negative/boundary result rather than the final method.
+
+## External Baselines and Three-Benchmark Extension (2026-11-30)
+
+The extension is documented in `docs/BENCHMARK_EXTENSION.md` and tracked under
+`reports/data/bench-v3/`.
+
+```bash
+python -m shiftann.benchmarks.run --config configs/benchmarks/final_sift.yaml
+python -m shiftann.benchmarks.run --config configs/benchmarks/final_sift_s5.yaml
+python -m shiftann.benchmarks.run --config configs/benchmarks/final_sift_baselines.yaml
+python -m shiftann.benchmarks.run --config configs/benchmarks/final_glove.yaml
+python -m shiftann.benchmarks.run --config configs/benchmarks/final_glove_s5.yaml
+python -m shiftann.benchmarks.run --config configs/benchmarks/final_glove_baselines.yaml
+python -m shiftann.benchmarks.run --config configs/benchmarks/final_candor_stable.yaml
+python -m shiftann.benchmarks.run --config configs/benchmarks/candor_baselines_stable.yaml
+python -m shiftann.benchmarks.combine --root results/bench-v3 --out reports/data/bench-v3
+```
+
+The extension includes DeDrift-Split, SPFresh/LIRE, Ada-IVF, Quake-Cost,
+PeriodicLocal, PeriodicFull, GrowthScan, SHIFT, SHIFT-Budget, and
+SHIFT-Arbitrate on SIFT1M, GloVe-1.2M, and a CANDOR-compatible SIFT stream.
+Official-contract limitations are stated explicitly: only the earlier Quake
+library runs are official; the four dynamic-maintenance baselines are
+paper-reproduced; CANDOR is a compatible protocol rather than the official
+PyCANDY harness.
+
+The corrected S5 event order is insert-then-delete. Old S5 absolute results in
+`results/final-writegate2` are superseded; see `docs/CORRECTIONS.md`.
 

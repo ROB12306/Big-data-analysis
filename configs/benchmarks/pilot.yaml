@@ -1,0 +1,54 @@
+out_dir: results/bench-pilot-v2
+root: data
+threads: 4
+workers: 6
+k: 10
+clock_period: 2
+min_partition_size: 80
+max_partition_size: 2500
+shift_budget_fraction: 0.20
+methods:
+  - Frozen
+  - PeriodicLocal
+  - PeriodicFull
+  - DeDrift
+  - SPFresh-LIRE
+  - Ada-IVF
+  - Quake-Cost
+  - GrowthScan
+  - SHIFT
+  - SHIFT-Budget
+  - SHIFT-Arbitrate
+benchmarks:
+  - name: pilot-sift-S2
+    dataset: sift
+    scenario: S2
+    seed: 45
+    windows: 6
+    initial_size: 150000
+    inserts_per_window: 5000
+    online_per_window: 300
+    eval_queries: 200
+    hotspot_fraction: 0.95
+    drift_start: 3
+    eval_pool: test
+    nlist: 256
+    nprobes: [6, 8, 10, 12, 16, 24]
+    target_recall: 0.88
+    calibration_queries: 300
+  - name: pilot-sift-S3
+    dataset: sift
+    scenario: S3
+    seed: 45
+    windows: 6
+    initial_size: 150000
+    inserts_per_window: 5000
+    online_per_window: 300
+    eval_queries: 200
+    hotspot_fraction: 0.95
+    drift_start: 3
+    eval_pool: test
+    nlist: 256
+    nprobes: [6, 8, 10, 12, 16, 24]
+    target_recall: 0.88
+    calibration_queries: 300

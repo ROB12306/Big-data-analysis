@@ -91,3 +91,61 @@ results are not used to retune thresholds.
 - Do not treat windows as independent samples when the claim is about
   workloads.
 
+## Extension Protocol (2026-11-30)
+
+The external-baseline extension is pre-declared here before final reporting.
+It adds SIFT1M, GloVe-1.2M, and a CANDOR-compatible SIFT run under one common
+IVF-Flat backend. Exact live-set Top-10 is recomputed at every checkpoint.
+
+### Baselines
+
+- DeDrift-Split (paper-reproduced): k largest + k2-k smallest lists, k2 local
+  clusters, K held constant.
+- SPFresh/LIRE (paper-reproduced): split oversized lists, merge undersized
+  lists, reassign boundary vectors.
+- Ada-IVF (paper-reproduced): per-list imbalance, centroid drift, read
+  temperature, local reindex, global fallback.
+- Quake cost-model split (paper-reproduced): per-list access-weighted scan cost.
+- PeriodicFull: full k-means rebuild every two windows.
+- PeriodicLocal: local reindex of the largest lists every two windows.
+- GrowthScan: no maintenance; nprobe scaled by live-size growth.
+- Frozen: no maintenance, fixed scan fraction.
+- SHIFT: local repair gated by writes, structural risk, and write
+  concentration.
+- SHIFT-Budget: SHIFT with a carried CPU-token budget.
+- SHIFT-Arbitrate: growth-scaled scanning plus budgeted local repair.
+
+### Fairness rules
+
+- `nprobe` is calibrated once per workload on validation queries and then
+  scaled by `active_nlist / initial_nlist` for every method.
+- All methods receive the same inserts/deletes in insert-then-delete order.
+- Monitoring CPU is charged to every method that exposes a monitor; Frozen
+  reports diagnostic-statistics CPU separately and pays zero for monitoring.
+- Serving CPU includes update + online query + monitor + maintenance. Evaluation
+  CPU is reported separately and excluded from serving.
+- A method is never labelled official unless its official implementation was
+  executed.
+
+### Decision rule added
+
+The earlier fixed-region monitor is not the final signal. The extension tests a
+causal list-level write histogram. Local repair is admitted only when
+
+```
+top8_share >= max(0.10, 8 / nlist_active)
+```
+
+and the write/churn gate is open. This threshold is relative to the uniform
+coverage `8 / nlist_active`; it is not tuned on held-out test labels.
+
+### Analysis
+
+- Pair by workload, seed, and window against Frozen.
+- Report medians and seed ranges; do not rank p95 differences below the
+  measurement noise across separate process pools.
+- Report Spearman correlations between current causal signals and next-window
+  p95/recall changes, but do not promote correlation to a decision advantage.
+- Analyse immediate maintenance effects separately from cumulative workload
+  effects.
+

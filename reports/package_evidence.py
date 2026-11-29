@@ -54,6 +54,38 @@ def main():
         (ROOT / "docs/GO_NO_GO.md", "docs/GO_NO_GO.md"),
         (ROOT / "docs/CORRECTIONS.md", "docs/CORRECTIONS.md"),
         (ROOT / "docs/BUDGET_SWEEP.md", "docs/BUDGET_SWEEP.md"),
+        (ROOT / "docs/BENCHMARK_EXTENSION.md", "docs/BENCHMARK_EXTENSION.md"),
+        (ROOT / "reports/SHIFT-ANN_Benchmark_Extension_Report.pdf", "reports/benchmark_extension_report.pdf"),
+        (ROOT / "reports/SHIFT-ANN_Benchmark_Extension_Talk.pdf", "reports/benchmark_extension_talk.pdf"),
+        (ROOT / "reports/SHIFT-ANN_Final_Report.pdf", "reports/final_report.pdf"),
+        (ROOT / "reports/SHIFT-ANN_Final_Report.docx", "reports/final_report.docx"),
+        (ROOT / "reports/SHIFT-ANN_Final_Talk.pdf", "reports/final_talk.pdf"),
+        (ROOT / "reports/SHIFT-ANN_Final_Talk.pptx", "reports/final_talk.pptx"),
+        (ROOT / "reports/data/bench-v3/combined_windows.csv", "bench_v3/combined_windows.csv"),
+        (ROOT / "reports/data/bench-v3/README.md", "bench_v3/README.md"),
+        (ROOT / "reports/data/bench-v3/aggregate_summary.csv", "bench_v3/aggregate_summary.csv"),
+        (ROOT / "reports/data/bench-v3/seed_summary.csv", "bench_v3/seed_summary.csv"),
+        (ROOT / "reports/data/bench-v3/paired_summary.csv", "bench_v3/paired_summary.csv"),
+        (ROOT / "reports/data/bench-v3/prediction_analysis.csv", "bench_v3/prediction_analysis.csv"),
+        (ROOT / "reports/data/bench-v3/maintenance_effect_summary.csv", "bench_v3/maintenance_effect_summary.csv"),
+        (ROOT / "reports/data/bench-v3/manifest.json", "bench_v3/manifest.json"),
+        (ROOT / "shiftann/benchmarks/ivf.py", "code/benchmarks/ivf.py"),
+        (ROOT / "shiftann/benchmarks/methods.py", "code/benchmarks/methods.py"),
+        (ROOT / "shiftann/benchmarks/workloads.py", "code/benchmarks/workloads.py"),
+        (ROOT / "shiftann/benchmarks/run.py", "code/benchmarks/run.py"),
+        (ROOT / "shiftann/benchmarks/combine.py", "code/benchmarks/combine.py"),
+        (ROOT / "reports/build_benchmark_extension.py", "code/build_benchmark_extension.py"),
+        (ROOT / "reports/append_extension_to_final.py", "code/append_extension_to_final.py"),
+        (ROOT / "reports/append_extension_to_talk.py", "code/append_extension_to_talk.py"),
+        (ROOT / "tests/test_benchmark_ivf.py", "code/tests/test_benchmark_ivf.py"),
+        (ROOT / "configs/benchmarks/final_sift.yaml", "configs/final_sift.yaml"),
+        (ROOT / "configs/benchmarks/final_sift_s5.yaml", "configs/final_sift_s5.yaml"),
+        (ROOT / "configs/benchmarks/final_sift_baselines.yaml", "configs/final_sift_baselines.yaml"),
+        (ROOT / "configs/benchmarks/final_glove.yaml", "configs/final_glove.yaml"),
+        (ROOT / "configs/benchmarks/final_glove_s5.yaml", "configs/final_glove_s5.yaml"),
+        (ROOT / "configs/benchmarks/final_glove_baselines.yaml", "configs/final_glove_baselines.yaml"),
+        (ROOT / "configs/benchmarks/final_candor_stable.yaml", "configs/final_candor_stable.yaml"),
+        (ROOT / "configs/benchmarks/candor_baselines_stable.yaml", "configs/candor_baselines_stable.yaml"),
         (ROOT / "patches/quake-delete-map.patch", "patches/quake-delete-map.patch"),
     ]
     for path, label in candidates:
@@ -62,6 +94,8 @@ def main():
             manifest.append(entry)
     for path in sorted((ROOT / "results/report-writegate2/figures").glob("*.png")):
         manifest.append(add(path, f"figures/{path.name}"))
+    for path in sorted((ROOT / "reports/data/bench-v3/figures").glob("*.png")):
+        manifest.append(add(path, f"figures/bench_v3/{path.name}"))
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))
     archive = shutil.make_archive(
         str(ROOT / "reports" / "SHIFT-ANN_Evidence"), "zip", root_dir=OUT
