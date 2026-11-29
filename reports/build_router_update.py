@@ -41,7 +41,7 @@ def add_table(doc, frame, columns):
                     run.font.size = Pt(7.5)
 
 
-def build_docx(aggregate, paired, heldout, closed, grouped, frontier):
+def build_docx(aggregate, paired, heldout, closed, grouped, frontier, batch):
     doc = Document()
     section = doc.sections[0]
     section.top_margin = Inches(0.7)
@@ -244,6 +244,29 @@ def build_docx(aggregate, paired, heldout, closed, grouped, frontier):
         frontier,
         ["dataset", "path", "nprobe", "recall", "cpu_s", "qps"],
     )
+    doc.add_heading("7. Dynamic Batch Mode", level=1)
+    doc.add_paragraph(
+        "In held-out seed 48 dynamic streams, grouped high-nprobe beats per-query "
+        "base on recall, total CPU and QPS simultaneously. SIFT S3 raises recall "
+        "from 0.9074 to 0.9959 while lowering CPU from 56.20 to 41.79 s; GloVe "
+        "S3 raises recall from 0.8618 to 0.9537 and lowers CPU from 235.55 to "
+        "96.48 s. Router maintenance under grouped high changes no recall and "
+        "costs 0.008-0.022 s. Batch serving therefore shifts the binding "
+        "constraint from maintenance to execution and scan width."
+    )
+    add_table(
+        doc,
+        batch,
+        [
+            "dataset",
+            "scenario",
+            "method",
+            "recall_mean",
+            "total_cpu_s",
+            "qps_mean",
+            "maintenance_cpu_s",
+        ],
+    )
 
     path = OUT / "SHIFT-ANN_Router_Update_Report.docx"
     doc.save(path)
@@ -364,6 +387,17 @@ def build_pptx():
             "Next: replay dynamic stream in batch mode; P95 is separate",
         ],
     )
+    add_slide(
+        prs,
+        "Dynamic Batch Mode Reverses the Maintenance Tradeoff",
+        [
+            "SIFT S3: 0.9074 / 56.20 s / 391 QPS -> 0.9959 / 41.79 s / 571 QPS",
+            "SIFT S5: 0.9056 / 54.32 s -> 0.9963 / 41.42 s",
+            "GloVe S3: 0.8618 / 235.55 s -> 0.9537 / 96.48 s",
+            "GloVe S5: 0.8640 / 224.97 s -> 0.9535 / 93.67 s",
+            "Maintenance under grouped-high costs <0.022 s and changes no recall",
+        ],
+    )
     path = OUT / "SHIFT-ANN_Router_Update_Talk.pptx"
     prs.save(path)
     return path
@@ -437,7 +471,8 @@ def main():
         ],
         ignore_index=True,
     )[["dataset", "path", "nprobe", "recall", "cpu_s", "qps"]]
-    docx_path = build_docx(aggregate, paired, heldout, closed, grouped, frontier)
+    batch = pd.read_csv(ROOT / "reports" / "data" / "bench-v19" / "batch_stream_summary.csv")
+    docx_path = build_docx(aggregate, paired, heldout, closed, grouped, frontier, batch)
     pptx_path = build_pptx()
     convert_pdf(docx_path)
     convert_pdf(pptx_path)

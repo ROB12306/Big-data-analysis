@@ -53,6 +53,8 @@ the drift boundary.
   and the three-way SHIFT-Router results.
 - `docs/GROUPED_SCAN.md`: multi-query grouped-scan throughput experiment,
   the execution-side source of Quake's speed advantage.
+- `docs/BATCH_STREAM.md`: dynamic batch-mode stream experiment showing that
+  execution/scan width can dominate maintenance in batch deployments.
 - `patches/quake-delete-map.patch`: correctness fix for the pinned Quake tree.
 
 ## Final Evidence

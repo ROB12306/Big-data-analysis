@@ -95,3 +95,10 @@ nprobe 48 beats per-query nprobe 10 in recall and CPU. On GloVe, grouped
 nprobe 128 beats per-query nprobe 48 in recall and CPU. This is batch
 throughput/quality, not P95.
 
+## Dynamic batch mode (`bench-v19/`)
+
+On held-out seed 48 dynamic streams, grouped high-nprobe beats per-query base on
+recall, total CPU and QPS simultaneously. Maintenance under grouped high changes
+no recall and costs 0.008-0.022 s. This is the strongest deployment-boundary
+result in the project.
+

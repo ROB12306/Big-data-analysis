@@ -57,6 +57,7 @@ def main():
         (ROOT / "docs/BENCHMARK_EXTENSION.md", "docs/BENCHMARK_EXTENSION.md"),
         (ROOT / "docs/SHIFT_ROUTER_V8.md", "docs/SHIFT_ROUTER_V8.md"),
         (ROOT / "docs/GROUPED_SCAN.md", "docs/GROUPED_SCAN.md"),
+        (ROOT / "docs/BATCH_STREAM.md", "docs/BATCH_STREAM.md"),
         (ROOT / "reports/SHIFT-ANN_Benchmark_Extension_Report.pdf", "reports/benchmark_extension_report.pdf"),
         (ROOT / "reports/SHIFT-ANN_Benchmark_Extension_Talk.pdf", "reports/benchmark_extension_talk.pdf"),
         (ROOT / "reports/SHIFT-ANN_Router_Update_Report.pdf", "reports/router_update_report.pdf"),
@@ -84,6 +85,7 @@ def main():
         (ROOT / "reports/build_router_update.py", "code/build_router_update.py"),
         (ROOT / "shiftann/benchmarks/grouped_scan_bench.py", "code/benchmarks/grouped_scan_bench.py"),
         (ROOT / "shiftann/benchmarks/grouped_scan_frontier.py", "code/benchmarks/grouped_scan_frontier.py"),
+        (ROOT / "shiftann/benchmarks/batch_stream_bench.py", "code/benchmarks/batch_stream_bench.py"),
         (ROOT / "reports/append_extension_to_final.py", "code/append_extension_to_final.py"),
         (ROOT / "reports/append_extension_to_talk.py", "code/append_extension_to_talk.py"),
         (ROOT / "tests/test_benchmark_ivf.py", "code/tests/test_benchmark_ivf.py"),
@@ -196,6 +198,13 @@ def main():
         "README.md",
     ):
         manifest.append(add(ROOT / "reports/data/bench-v18" / name, f"bench_v18/{name}"))
+    for name in (
+        "batch_stream_windows.csv",
+        "batch_stream_summary.csv",
+        "README.md",
+        "manifest.json",
+    ):
+        manifest.append(add(ROOT / "reports/data/bench-v19" / name, f"bench_v19/{name}"))
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))
     archive = shutil.make_archive(
         str(ROOT / "reports" / "SHIFT-ANN_Evidence"), "zip", root_dir=OUT

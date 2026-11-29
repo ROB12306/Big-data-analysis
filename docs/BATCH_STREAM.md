@@ -1,0 +1,92 @@
+# Dynamic Batch-Mode Stream Experiment
+
+Date: 2026-11-30
+
+This experiment asks whether the maintenance conclusion changes when the
+serving path is batch-oriented. It uses the held-out seed 48 workloads and the
+same event streams as the per-query study.
+
+## Protocol
+
+- SIFT1M and GloVe-1.2M, S3 growth and S5 churn.
+- 12 windows; 300 online queries and 100 held-out evaluation queries per
+  checkpoint.
+- Exact live-set Top-10 truth from the existing held-out cache.
+- Four variants:
+  - `PQ-base`: per-query scan at calibrated base nprobe (SIFT 10, GloVe 48).
+  - `GQ-base`: grouped scan at base nprobe.
+  - `GQ-high`: grouped scan at high nprobe (SIFT 48, GloVe 128).
+  - `GQ-high-Router`: grouped high scan plus SHIFT-Router maintenance.
+
+Grouped scans are compared on total CPU, QPS and recall. P95 is blank for
+grouped runs because all queries in a batch finish at the batch boundary; it is
+not valid to compare that number with per-query P95.
+
+## Results
+
+All values are means over the streaming windows.
+
+| Dataset | Scenario | Method | Recall | Total CPU s | QPS | Maint. CPU s |
+|---|---|---|---:|---:|---:|---:|
+| SIFT | S3 | PQ-base | 0.9074 | 56.20 | 391 | 0 |
+| SIFT | S3 | GQ-base | 0.9073 | 18.55 | 1680 | 0 |
+| SIFT | S3 | GQ-high | **0.9959** | **41.79** | **571** | 0 |
+| SIFT | S3 | GQ-high-Router | 0.9959 | 41.81 | 570 | 0.008 |
+| SIFT | S5 | PQ-base | 0.9056 | 54.32 | 416 | 0 |
+| SIFT | S5 | GQ-high | **0.9963** | **41.42** | **601** | 0 |
+| GloVe | S3 | PQ-base | 0.8618 | 235.55 | 84 | 0 |
+| GloVe | S3 | GQ-base | 0.8618 | 47.69 | 498 | 0 |
+| GloVe | S3 | GQ-high | **0.9537** | **96.48** | **222** | 0 |
+| GloVe | S3 | GQ-high-Router | 0.9537 | 96.50 | 222 | 0.012 |
+| GloVe | S5 | PQ-base | 0.8640 | 224.97 | 88 | 0 |
+| GloVe | S5 | GQ-high | **0.9535** | **93.67** | **233** | 0 |
+
+Key comparisons:
+
+- SIFT S3: grouped high raises recall by **8.85 pp**, lowers total CPU by
+  **25.6%**, and raises QPS by **46%** relative to per-query base.
+- SIFT S5: **+9.07 pp**, **-23.7% CPU**, **+45% QPS**.
+- GloVe S3: **+9.18 pp**, **-59.0% CPU**, **+2.65x QPS**.
+- GloVe S5: **+8.95 pp**, **-58.4% CPU**, **+2.64x QPS**.
+
+At matched high grouped execution, Router maintenance costs only 0.008-0.022 s
+and changes no recall. Under this batch workload, maintenance is not the
+binding action.
+
+## Interpretation
+
+This is a stronger and more surprising boundary result than the per-query
+study:
+
+> In a batch-serving deployment, execution optimization and scan width dominate
+> small maintenance gains. Grouped high-nprobe can beat per-query base on
+> recall, total CPU and throughput simultaneously, while maintenance becomes
+> nearly irrelevant.
+
+The result does not invalidate the per-query SHIFT-Router findings. It changes
+the deployment condition:
+
+- per-query strict-P95 service: maintenance and scan-width control matter;
+- batch/throughput service: grouped execution plus wider probing is the first
+  lever; maintenance is secondary.
+
+It also explains why comparing a single maintenance primitive or a single
+per-query latency metric can misrepresent Quake: the execution model changes
+which subsystem is on the critical path.
+
+## Limitations
+
+- Only held-out seed 48; no seed range for batch mode yet.
+- Grouped runs have no valid per-query P95; QPS/batch CPU are the metrics.
+- Maintenance under GQ-high is applied after each window but was not tuned for
+  batch mode.
+- CANDOR batch mode is not included in this run.
+
+## Reproduction
+
+```bash
+python -m shiftann.benchmarks.batch_stream_bench \
+  --datasets sift glove --scenarios S3 S5 --threads 4
+```
+
+Output: `reports/data/bench-v19/`.

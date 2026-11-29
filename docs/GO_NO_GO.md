@@ -152,6 +152,22 @@ At an equal or lower batch CPU budget, grouped execution can buy 4.6-8.7 pp
 more recall. This changes the maintenance-vs-scan tradeoff and motivates the
 next dynamic-stream batch experiment. It is not yet a claim about drift.
 
+### Dynamic batch-mode result
+
+On held-out seed 48 dynamic streams, grouped high-nprobe beats per-query base on
+recall, total CPU and QPS simultaneously:
+
+- SIFT S3: 0.9074 -> 0.9959 recall, 56.20 -> 41.79 s total CPU, 391 -> 571 QPS.
+- SIFT S5: 0.9056 -> 0.9963, 54.32 -> 41.42 s, 416 -> 601 QPS.
+- GloVe S3: 0.8618 -> 0.9537, 235.55 -> 96.48 s, 84 -> 222 QPS.
+- GloVe S5: 0.8640 -> 0.9535, 224.97 -> 93.67 s, 88 -> 233 QPS.
+
+Adding Router maintenance to grouped high changes no recall and costs only
+0.008-0.022 s. Therefore the original maintenance question is
+deployment-conditional: batch throughput mode is dominated by execution and
+scan width, while per-query P95 mode is where maintenance/scan control matters.
+This is the strongest current research finding.
+
 ### Held-out seed 48
 
 The thresholds were frozen and seed 48 was used once, outside the tuning seeds:
