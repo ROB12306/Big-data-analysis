@@ -30,6 +30,7 @@ class StreamConfig:
     hotspot_fraction: float = 0.95
     drift_start: int = 6
     initial_size: int = 650_000
+    eval_pool: str = "validation"
     n_regions: int = 64
     region_group_size: int = 3
 

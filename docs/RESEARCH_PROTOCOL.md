@@ -28,7 +28,8 @@ same CPU ledger as maintenance.
 ## Data
 
 - SIFT1M, 50k calibration, 650k initial live vectors, 120k future inserts,
-  validation/test query pools kept separate.
+  validation/test query pools kept separate. Final evaluation uses the test
+  query pool and workload seeds 45-47.
 - GloVe-1.2M is the cross-dataset check. Vectors are normalized and evaluated
   by inner product.
 - S0: uniform inserts and queries.
@@ -52,11 +53,12 @@ same CPU ledger as maintenance.
 - Frozen: no maintenance.
 - Clock: maintenance every four windows.
 - ScanOnly: double `nprobe`, no maintenance.
-- SHIFT-Maint: structural risk threshold.
-- SHIFT-Arbitrate: activates maintenance only when structural risk and observed
-  p95 both exceed the reference; after activation it uses a four-window
-  cooldown. If structural risk rises without latency degradation, it may spend
-  the action on extra scanning instead.
+- UpdateGate: at the same four-window opportunities, maintains only when at
+  least 20k updates arrived since the last call. It has no monitor cost.
+- SHIFT-Maint: fixed-region weighted growth and residual risk at the same
+  opportunities. This is the monitor ablation.
+- SHIFT-Arbitrate: exploratory probe-based policy from the pilot. It is not part
+  of the final-test claim.
 
 ## Metrics
 

@@ -8,6 +8,7 @@ from .config import DataConfig, RunConfig
 from .analyze import analyze
 from .data import load_dataset, prepare_dataset
 from .runner import run
+from .report import make_report
 
 
 def main() -> None:
@@ -31,6 +32,10 @@ def main() -> None:
 
     analyze_parser = sub.add_parser("analyze")
     analyze_parser.add_argument("--run", required=True)
+
+    report_parser = sub.add_parser("report")
+    report_parser.add_argument("--runs", nargs="+", required=True)
+    report_parser.add_argument("--out", required=True)
     args = parser.parse_args()
 
     if args.command == "prepare":
@@ -64,6 +69,8 @@ def main() -> None:
         print(out)
     elif args.command == "analyze":
         print(analyze(args.run))
+    elif args.command == "report":
+        print(make_report(args.runs, args.out))
     else:
         data = load_dataset(args.dataset, args.root)
         print(

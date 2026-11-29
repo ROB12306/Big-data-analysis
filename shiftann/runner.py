@@ -19,6 +19,7 @@ from .policies import (
     ScanOnly,
     ShiftArbitrate,
     ShiftMaint,
+    UpdateGate,
 )
 from .streams import Stream, generate_streams
 
@@ -94,6 +95,7 @@ def make_policies(config: RunConfig, budget_fraction: float, clock_period: int):
         "Frozen": Frozen(),
         "Clock": Clock(clock_period),
         "ScanOnly": ScanOnly(2.0),
+        "UpdateGate": UpdateGate(threshold=20_000, period=clock_period),
         "SHIFT-Maint": ShiftMaint(period=clock_period),
         "SHIFT-Arbitrate": ShiftArbitrate(period=clock_period),
     }
@@ -155,6 +157,7 @@ def run_stream(
             initial_ids,
         )
     since_maintenance = 999
+    updates_since_call = 0
     reference_p95 = 0.0
     last_online_p95: float | None = None
     records: list[WindowRecord] = []
@@ -213,6 +216,7 @@ def run_stream(
             reference_p95_ms=reference_p95,
             last_online_p95_ms=last_online_p95,
             global_growth=growth,
+            updates_since_call=updates_since_call,
         )
         decision = policy.decide(context)
         maintenance_cpu = maintenance_wall = 0.0
@@ -227,8 +231,10 @@ def run_stream(
             n_deletes = maintenance.n_deletes
             structural = bool(n_splits or n_deletes or before != maintenance.nlist_after)
             since_maintenance = 0
+            updates_since_call = 0
         else:
             since_maintenance += 1
+            updates_since_call += len(event.insert_rows) + len(event.delete_ids)
 
         nprobe = min(decision.nprobe, backend.nlist())
         if window == 0:

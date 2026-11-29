@@ -50,8 +50,13 @@ def choose_hotspot_group(
     counts_eval = np.bincount(data.query_regions[data.validation], minlength=config.n_regions)
     counts_online = np.bincount(data.query_regions[data.online], minlength=config.n_regions)
     required_future = int(
-        config.inserts_per_window * max(0, config.windows - config.drift_start + 1)
-        if scenario in {"S3", "S5"}
+        config.inserts_per_window
+        * (
+            config.windows
+            if scenario == "S1"
+            else max(0, config.windows - config.drift_start + 1)
+        )
+        if scenario in {"S1", "S3", "S5"}
         else 0
     )
     required_eval = int(np.ceil(config.eval_queries * config.hotspot_fraction))
@@ -94,16 +99,24 @@ def generate_streams(data: PreparedData, config: StreamConfig) -> dict[tuple[str
                 np.arange(len(data.base)), data.calibration, assume_unique=True
             )
             in_group = np.isin(data.base_regions[eligible], group)
-            hot_windows = max(0, config.windows - config.drift_start + 1)
+            hot_windows = (
+                config.windows
+                if scenario == "S1"
+                else max(0, config.windows - config.drift_start + 1)
+            )
             required_hot = int(
                 round(config.inserts_per_window * config.hotspot_fraction) * hot_windows
             )
             required_cold = int(
-                config.inserts_per_window * max(0, config.drift_start - 1)
+                (
+                    config.inserts_per_window * max(0, config.drift_start - 1)
+                    if scenario in {"S3", "S5"}
+                    else 0
+                )
                 + round(config.inserts_per_window * (1.0 - config.hotspot_fraction))
                 * hot_windows
             )
-            if scenario in {"S3", "S5"}:
+            if scenario in {"S1", "S3", "S5"}:
                 hot_pool = eligible[in_group]
                 non_hot_pool = eligible[~in_group]
                 if len(hot_pool) < required_hot:
@@ -182,8 +195,11 @@ def generate_stream(
     uniform_future = insert_rng.permutation(future_rows)
     hot_cursor = cold_cursor = uniform_cursor = 0
 
-    hot_eval = data.validation[np.isin(data.query_regions[data.validation], hotspot_group)]
-    cold_eval = data.validation[~np.isin(data.query_regions[data.validation], hotspot_group)]
+    eval_pool = data.test if config.eval_pool == "test" else data.validation
+    if config.eval_pool not in {"validation", "test"}:
+        raise ValueError("eval_pool must be validation or test")
+    hot_eval = eval_pool[np.isin(data.query_regions[eval_pool], hotspot_group)]
+    cold_eval = eval_pool[~np.isin(data.query_regions[eval_pool], hotspot_group)]
     hot_online = data.online[np.isin(data.query_regions[data.online], hotspot_group)]
     cold_online = data.online[~np.isin(data.query_regions[data.online], hotspot_group)]
     if min(len(hot_eval), len(cold_eval), len(hot_online), len(cold_online)) == 0:
@@ -206,6 +222,9 @@ def generate_stream(
                 ]
             )
         )
+
+    def cold_queries(pool: np.ndarray, count: int, rng):
+        return rng.choice(pool, count, replace=len(pool) < count)
 
     initial_eval = eval_rng.choice(
         np.concatenate([hot_eval, cold_eval]), config.eval_queries, replace=False
@@ -231,6 +250,19 @@ def generate_stream(
         elif scenario == "S2":
             rows = np.empty(0, dtype=np.int64)
             query_is_hot = after_drift
+        elif scenario == "S1":
+            n_hot = int(round(config.inserts_per_window * config.hotspot_fraction))
+            n_cold = config.inserts_per_window - n_hot
+            rows = np.concatenate(
+                [
+                    hot_future[hot_cursor : hot_cursor + n_hot],
+                    cold_future[cold_cursor : cold_cursor + n_cold],
+                ]
+            )
+            hot_cursor += n_hot
+            cold_cursor += n_cold
+            rows = insert_rng.permutation(rows)
+            query_is_hot = False
         elif scenario == "S3":
             n_insert = config.inserts_per_window
             n_hot = int(round(n_insert * config.hotspot_fraction)) if after_drift else 0
@@ -278,10 +310,16 @@ def generate_stream(
             active_set.difference_update(map(int, delete_ids))
             active = np.sort(np.setdiff1d(active, delete_ids, assume_unique=True))
 
-        online_rows = mixed_queries(
-            hot_online, cold_online, config.online_per_window, online_rng, query_is_hot
-        )
-        eval_rows = mixed_queries(hot_eval, cold_eval, config.eval_queries, eval_rng, query_is_hot)
+        if scenario == "S1":
+            online_rows = cold_queries(cold_online, config.online_per_window, online_rng)
+            eval_rows = cold_queries(cold_eval, config.eval_queries, eval_rng)
+        else:
+            online_rows = mixed_queries(
+                hot_online, cold_online, config.online_per_window, online_rng, query_is_hot
+            )
+            eval_rows = mixed_queries(
+                hot_eval, cold_eval, config.eval_queries, eval_rng, query_is_hot
+            )
         events.append(
             Event(
                 window=window,

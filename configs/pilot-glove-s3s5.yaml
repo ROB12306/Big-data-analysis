@@ -22,7 +22,7 @@ stream:
 index:
   backend: quake
   nlist: 512
-  nprobes: [10, 12, 16, 24, 32, 48]
+  nprobes: [48, 64, 96, 128, 192]
   target_recall: 0.90
   threads: 1
   quake_window_size: 1200

@@ -16,6 +16,7 @@ class PolicyContext:
     reference_p95_ms: float
     last_online_p95_ms: float | None
     global_growth: float
+    updates_since_call: int = 0
 
 
 @dataclass
@@ -59,6 +60,20 @@ class ScanOnly(Policy):
     def decide(self, context: PolicyContext) -> Decision:
         probe = min(context.nlist, max(context.base_probe, int(round(context.base_probe * self.multiplier))))
         return Decision(probe, False, "scan")
+
+
+class UpdateGate(Policy):
+    name = "UpdateGate"
+
+    def __init__(self, threshold: int = 20_000, period: int = 4):
+        self.threshold = threshold
+        self.period = period
+
+    def decide(self, context: PolicyContext) -> Decision:
+        if context.window == 0 or context.window % self.period != 0:
+            return Decision(context.base_probe, False, "initial")
+        due = context.updates_since_call >= self.threshold
+        return Decision(context.base_probe, due, "updates_high" if due else "updates_low")
 
 
 class ShiftMaint(Policy):
