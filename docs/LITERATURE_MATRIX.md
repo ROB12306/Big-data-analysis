@@ -1,0 +1,51 @@
+# Dynamic ANN Maintenance Literature Matrix
+
+This matrix records what each paper actually evaluates. Bibliographic details
+are checked against the primary paper, publisher deposit, or arXiv record.
+Preprints are labelled as such and are not presented as peer-reviewed results.
+
+| Work | Venue / status | Index | Maintenance decision | Trigger | Cost accounted | Drift / workload | Main limitation for SHIFT-ANN |
+|---|---|---|---|---|---|---|---|
+| Quake | OSDI 2025, pp. 153-169 | Multi-level IVF | Split, merge, refine, cost-model action selection | User call; fixed query count in evaluation | Maintenance and search separately; not per-partition monitoring | Skewed dynamic workloads | Scheduling and scope are explicitly future work; no decision-level budget comparison |
+| Ada-IVF | arXiv:2411.00970, 2024 preprint | IVF | Per-partition re-cluster | Reindex score checked after update batches | Metadata tracking up to 20% of maintenance time | Churn and read temperature | Decides which partition, not a shared temporal budget; no scan-width alternative |
+| SPFresh | SOSP 2023 | Cluster/posting + LIRE | In-place split, merge, boundary reassignment | Posting size and background policy | Background CPU, DRAM, tail latency | Streaming updates | Trigger is internal; no charged trigger comparison |
+| DeDrift | ICCV 2023 | IVF/quantizer | Quantizer refresh | Drift measurement / rebuild policy | Accuracy vs distance computations | Temporal content drift | Focus is representation/quantizer drift, not maintenance scheduling |
+| CrackIVF | PVLDB 18(11):3951-3964, 2025 | IVF | Incremental crack/refinement | Query volume and local search region | Initialization and cumulative query cost | Static setting, no distribution shift | Query-driven construction, not maintenance under drift |
+| CANDOR-Bench | PACMMOD 4(1), 2026 | Multiple in-memory ANNS | Benchmark operations | None (protocol) | Ingestion, retrieval, update efficiency | Dynamic open-world streams | Does not make the trigger the treatment |
+| When Data and Queries Misalign | DEEM 2026 workshop | Streaming ANNS | Analysis of data-query mismatch | None | Quality degradation | Distribution mismatch | Full text not obtained; cite as related work only |
+| When to Repair a Graph ANN Index | arXiv:2607.00728v2, 2026 preprint | Graph | Local edge repair | Navigability signal | Matched repair count/budget | Bursty churn | Graph-specific; does not price monitoring or compare with scan width |
+| REWEAVE | arXiv:2611.16060, 2026 preprint | HNSW | Edge rewiring | Query feedback and periodic rewiring | Degree budget, serving and adaptation work | Stationary skew and query drift | Graph edges, not IVF partitions; no shared CPU envelope |
+| SIVF | arXiv/HPDC 2026 | GPU IVF | In-place mutation | None (system design) | GPU transfer and mutation latency | Streaming updates | Hardware-specific; no maintenance scheduler |
+| CLIP / LSM-IVF | arXiv:2606.29968, 2026 preprint | IVF/LSM | Deferred background compaction | LSM levels | Pruning and throughput | Dynamic workloads | Compaction is not compared with scan-width allocation |
+| IVF-TQ | arXiv:2605.17415, 2026 preprint | IVF + quantization | Partition refresh / codebook-free residual | Streaming batch | Bit budget and recall | IID ingestion and drift | Quantization stability, not maintenance scheduling |
+| CIPBench | arXiv:2610.25108, 2026 preprint | Re-embedding pipeline | Which changed units need re-embedding | Change-history signals | Pre-embedding information boundary | Code repositories | Directly supports decision-level evaluation, but not ANN partition maintenance |
+| FreshDiskANN | arXiv:2105.09613, 2021 | Graph + delta | Insert/delete/merge | Delta size policy | Update CPU, memory | Streaming updates | Structural repair, not temporal trigger |
+| DiskANN | NeurIPS 2019 | Vamana graph | Static build | None | Build/query cost | Static | Static baseline |
+| SPANN | NeurIPS 2021 | Partition + closure | Build-time placement | Build/merge | Memory and query cost | Read-mostly | Not a streaming trigger |
+| Wolverine | PVLDB 18(7):2268-2280, 2025 | Graph | Search-path repair | Deletion event | Repair cost | Graph updates | Graph-specific repair |
+
+## Gap Supported by the Matrix
+
+No verified paper makes all of the following the experimental treatment:
+
+1. a fixed IVF maintenance primitive,
+2. a trigger policy compared against an actually-run periodic policy at matched
+   realized CPU,
+3. monitoring charged to the same budget,
+4. query-time scan width as a competing use of the same CPU.
+
+Quake names scheduling as future work. Ada-IVF prices monitoring but does not
+treat trigger allocation as the treatment. The matched-budget negative result
+covers graph repair only. CIPBench establishes the evaluation principle that a
+signal's decision value must be measured directly.
+
+## Verification Status
+
+- Primary full text read previously: Quake, SPFresh, Ada-IVF, DeDrift,
+  matched-budget study, CIPBench, CrackIVF abstract and introduction.
+- Metadata-level only: CANDOR-Bench, misalignment workshop paper.
+- Preprints: Ada-IVF, REWEAVE, SIVF, CLIP/LSM-IVF, IVF-TQ, CIPBench,
+  matched-budget study.
+- Do not write a specific number attributed to CANDOR-Bench or the DEEM paper
+  until its full text is read.
+

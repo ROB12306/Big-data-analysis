@@ -1,0 +1,26 @@
+Quake delete-map fix
+====================
+
+Upstream commit: 0651c88c5c71343191ef06ee4ed292cb4a01e1aa
+File: src/cpp/src/dynamic_inverted_list.cpp
+Function: DynamicInvertedLists::remove_vectors
+
+Problem
+-------
+The upstream function deletes ids one at a time and updates the id-to-location
+map on every swap. Once two ids from the same partition are queued for deletion
+and one is swapped into the other's slot, the map can point outside the live
+prefix. SIFT1M with 512 partitions reproducibly segfaulted when deleting a
+batch containing low ids.
+
+Change
+------
+Group ids by their current partition, scan each affected partition once, remove
+every id in the victim set, and rebuild the location map once after all swaps.
+This preserves the same split/merge and search semantics while avoiding
+alias-sensitive incremental map updates.
+
+The patched tree is installed locally from `third_party/quake`; the exact
+upstream commit is recorded in the experiment metadata. The patch is a
+correctness fix, not a change to the maintenance policy.
+

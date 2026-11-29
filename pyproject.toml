@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shiftann"
+version = "0.1.0"
+description = "Budgeted arbitration between IVF maintenance and search effort"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=1.26,<2",
+  "scipy",
+  "pandas",
+  "scikit-learn",
+  "matplotlib",
+  "h5py",
+  "faiss-cpu",
+  "torch",
+  "pyyaml",
+]
+
+[tool.setuptools.packages.find]
+include = ["shiftann*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+

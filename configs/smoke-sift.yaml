@@ -1,0 +1,33 @@
+data:
+  name: sift
+  root: data
+  calibration: 50000
+  initial: 700000
+  online_queries: 4000
+  validation_queries: 3000
+  test_queries: 3000
+  seed: 42
+stream:
+  scenarios: [S0]
+  seeds: [42]
+  windows: 6
+  inserts_per_window: 1000
+  online_per_window: 300
+  eval_queries: 100
+  hotspot_fraction: 0.95
+  drift_start: 3
+  n_regions: 64
+  region_group_size: 8
+index:
+  backend: quake
+  nlist: 512
+  nprobes: [8, 12, 16, 24, 32]
+  target_recall: 0.92
+  threads: 1
+  quake_window_size: 300
+methods: [Frozen]
+budget_fractions: [0.15]
+clock_periods: [2]
+out_dir: results
+run_name: smoke-sift
+
