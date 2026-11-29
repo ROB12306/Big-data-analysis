@@ -20,7 +20,12 @@ Protocols:
 
 - SIFT1M and GloVe-1.2M: six workers, four threads.
 - CANDOR-compatible SIFT: one worker, eight threads, corrected calibration
-  selection (smallest nprobe meeting target, nprobe=16).
+  selection (smallest nprobe meeting target, nprobe=16). Key Router rows use
+  `results/bench-v11/candor`; external baselines use the matching v9 run.
 
 Key negative evidence: centroid-radius early termination scanned the same
 number of lists as exact search, so it is not reported as APS.
+
+The geometric APS implementation did terminate early, but its nominal targets
+were over-confident. The 90%, 97% and 99% targets produced 85.7%, 88.4% and
+89.4% observed recall on the SIFT S3 pilot. It is kept as a negative result.

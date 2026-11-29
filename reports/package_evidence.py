@@ -96,6 +96,9 @@ def main():
         (ROOT / "configs/benchmarks/final_candor_calibrated.yaml", "configs/final_candor_calibrated.yaml"),
         (ROOT / "configs/benchmarks/pilot_quakerefine.yaml", "configs/pilot_quakerefine.yaml"),
         (ROOT / "configs/benchmarks/pilot_aps.yaml", "configs/pilot_aps.yaml"),
+        (ROOT / "configs/benchmarks/pilot_geometric_aps.yaml", "configs/pilot_geometric_aps.yaml"),
+        (ROOT / "configs/benchmarks/pilot_geometric_aps_targets.yaml", "configs/pilot_geometric_aps_targets.yaml"),
+        (ROOT / "configs/benchmarks/candor_router_cap.yaml", "configs/candor_router_cap.yaml"),
         (ROOT / "patches/quake-delete-map.patch", "patches/quake-delete-map.patch"),
     ]
     for path, label in candidates:
@@ -119,6 +122,18 @@ def main():
         manifest.append(add(ROOT / "reports/data/bench-v8" / name, f"bench_v8/{name}"))
     for path in sorted((ROOT / "reports/data/bench-v8/figures").glob("*.png")):
         manifest.append(add(path, f"figures/bench_v8/{path.name}"))
+    manifest.append(
+        add(
+            ROOT / "results/bench-v11/candor/window_records.csv",
+            "bench_v11/candor_window_records.csv",
+        )
+    )
+    manifest.append(
+        add(
+            ROOT / "results/bench-v10/pilot2/window_records.csv",
+            "bench_v10/geometric_aps_target_sweep.csv",
+        )
+    )
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))
     archive = shutil.make_archive(
         str(ROOT / "reports" / "SHIFT-ANN_Evidence"), "zip", root_dir=OUT

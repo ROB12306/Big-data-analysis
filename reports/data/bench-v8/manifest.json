@@ -1,5 +1,5 @@
 {
-  "records": 1670,
+  "records": 1680,
   "methods": [
     "Ada-IVF",
     "DeDrift",
@@ -11,6 +11,7 @@
     "Quake-Refine",
     "SHIFT-Budget",
     "SHIFT-Router",
+    "SHIFT-Router-Cap15",
     "SPFresh-LIRE"
   ],
   "workloads": 13

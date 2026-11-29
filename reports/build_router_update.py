@@ -78,9 +78,12 @@ def build_docx(aggregate, paired):
         "On our single-level IVF-Flat backend, cost-model split without APS "
         "loses 1.1 pp recall on SIFT. Adding refinement helps GloVe S5 and "
         "CANDOR but still loses recall on SIFT. A centroid-radius early stop, "
-        "exact or quantile, did not reduce scanned lists in 128-D SIFT. The "
-        "transferable lesson is: refinement and access cost matter, but APS "
-        "and execution design are the missing performance source."
+        "exact or quantile, did not reduce scanned lists in 128-D SIFT. A "
+        "geometric APS implementation did terminate early, but its nominal 90% "
+        "target produced only 85.7% observed recall; 97% and 99% internal "
+        "targets produced 88.4% and 89.4%. The transferable lesson is: "
+        "refinement and access cost matter, but a calibrated APS and execution "
+        "design are the missing performance source."
     )
 
     doc.add_heading("2. SHIFT-Router", level=1)
@@ -102,14 +105,22 @@ def build_docx(aggregate, paired):
         "calls",
     ]
     frame = aggregate[
-        aggregate.method.isin(["Frozen", "GrowthScan", "SHIFT-Budget", "SHIFT-Router"])
+        aggregate.method.isin(
+            [
+                "Frozen",
+                "GrowthScan",
+                "SHIFT-Budget",
+                "SHIFT-Router",
+                "SHIFT-Router-Cap15",
+            ]
+        )
     ].copy()
     frame["calls"] = frame.calls.fillna(0).astype(int)
     add_table(doc, frame[columns], columns)
     doc.add_paragraph(
         "Delta columns below are paired per-seed medians against Frozen."
     )
-    p = paired[paired.method == "SHIFT-Router"][
+    p = paired[paired.method.isin(["SHIFT-Router", "SHIFT-Router-Cap15"])][
         [
             "benchmark",
             "scenario",
@@ -126,8 +137,9 @@ def build_docx(aggregate, paired):
     doc.add_paragraph(
         "Router gains recall on every scenario: +1.49 pp SIFT S3, +1.04 pp SIFT "
         "S5, +1.40 pp GloVe S3, +0.61 pp GloVe S5 and +2.44 pp CANDOR. It is not "
-        "a universal latency winner: CANDOR pays 72.6% p95 and 59.7% CPU for the "
-        "recall recovery, and GloVe S3 pays 6.4% p95."
+        "a universal latency winner. Capping the CANDOR scan multiplier at 1.5 "
+        "trades 0.6 pp recall for a much lower penalty: 1.85 pp recall, +48.1% "
+        "p95 and +41.2% CPU. GloVe S3 pays 6.4% p95."
     )
     doc.add_heading("3. Decision", level=1)
     doc.add_paragraph(
@@ -214,8 +226,9 @@ def build_pptx():
         "Decision",
         [
             "Keep Router as boundary-aware controller, not a universal p95 winner",
-            "Next: implement Quake geometric APS, not radius pruning",
-            "Next: choose scan width to hold the target recall under drift",
+            "Geometric APS terminates early but is over-confident: 90% target -> 85.7% observed",
+            "Cap CANDOR scan at 1.5x: 0.9805 recall, 6.409 ms, 128.3 s",
+            "Next: calibrate APS against validation recall, not nominal probability",
         ],
     )
     path = OUT / "SHIFT-ANN_Router_Update_Talk.pptx"

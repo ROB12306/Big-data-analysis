@@ -47,6 +47,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="shiftann-combine-router")
     parser.add_argument("--root", default="results/bench-v8")
     parser.add_argument("--candor-root", default="results/bench-v9/candor")
+    parser.add_argument("--candor-key-root", default="results/bench-v11/candor")
     parser.add_argument("--baseline", default="reports/data/bench-v3/combined_windows.csv")
     parser.add_argument("--out", default="reports/data/bench-v8")
     args = parser.parse_args()
@@ -65,10 +66,19 @@ def main() -> None:
         frame["source_run"] = name
         frames.append(canonicalize(frame))
 
-    candor = load(Path(args.candor_root) / "window_records.csv")
-    candor["timing_protocol"] = "one-worker-eight-threads"
-    candor["source_run"] = "candor-v9"
-    frames.append(canonicalize(candor))
+    candor_key = load(Path(args.candor_key_root) / "window_records.csv")
+    candor_key["timing_protocol"] = "one-worker-eight-threads"
+    candor_key["source_run"] = "candor-v11"
+    candor_key = canonicalize(candor_key)
+    frames.append(candor_key)
+
+    candor_baseline = load(Path(args.candor_root) / "window_records.csv")
+    candor_baseline = candor_baseline[
+        ~candor_baseline.method.isin(candor_key.method.unique())
+    ]
+    candor_baseline["timing_protocol"] = "one-worker-eight-threads"
+    candor_baseline["source_run"] = "candor-v9-baselines"
+    frames.append(canonicalize(candor_baseline))
 
     baseline = pd.read_csv(args.baseline)
     baseline = baseline[baseline.benchmark != "CANDOR-Bench"]

@@ -120,8 +120,13 @@ growth, query shift and partition imbalance. It is evaluated in
   p95 rises on S3 and CANDOR; GloVe S5 is the only scenario with lower p95.
 - **Quake diagnosis:** cost-model split alone is insufficient. Adding
   neighborhood refinement helps GloVe S5 and CANDOR but still loses recall on
-  SIFT. Exact/quantile radius early stopping did not reduce scanned lists; the
-  Quake APS geometric recall estimator is still missing.
+  SIFT. Exact/quantile radius early stopping did not reduce scanned lists.
+  A geometric APS reproduction did terminate early (6.35 vs 9.15 lists) but
+  was over-confident: a 90% internal target produced 85.7% observed recall;
+  97% and 99% targets produced 88.4% and 89.4%. It needs calibration.
+- **CANDOR scan cap:** capping the router's growth multiplier at 1.5 trades
+  0.6 pp recall for a 13% p95 and 11% CPU reduction relative to the 1.8x cap:
+  0.9805 recall, 6.409 ms p95, 128.33 s CPU.
 - **Decision:** GO for `SHIFT-Router` as a boundary-aware controller, not as a
   universal latency winner. NO-GO for the claim that a Quake-style split alone
   explains Quake's performance.

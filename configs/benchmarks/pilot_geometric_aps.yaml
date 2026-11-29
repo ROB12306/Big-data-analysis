@@ -1,0 +1,13 @@
+out_dir: results/bench-v10/pilot
+root: data
+threads: 4
+workers: 6
+k: 10
+clock_period: 2
+min_partition_size: 80
+max_partition_size: 3000
+shift_budget_fraction: 0.15
+methods: [Frozen, GrowthScan, GrowthScan-GeometricAPS, SHIFT-Router, SHIFT-Router-GeometricAPS]
+benchmarks:
+  - {name: final-sift-S3, dataset: sift, scenario: S3, seed: 45, windows: 12, initial_size: 650000, inserts_per_window: 10000, online_per_window: 600, eval_queries: 300, hotspot_fraction: 0.95, drift_start: 6, eval_pool: test, nlist: 512, nprobes: [8, 9, 10, 11, 12, 16], target_recall: 0.90, calibration_queries: 300}
+  - {name: final-sift-S5, dataset: sift, scenario: S5, seed: 45, windows: 12, initial_size: 650000, inserts_per_window: 10000, online_per_window: 600, eval_queries: 300, hotspot_fraction: 0.95, drift_start: 6, eval_pool: test, nlist: 512, nprobes: [8, 9, 10, 11, 12, 16], target_recall: 0.90, calibration_queries: 300}

@@ -5,6 +5,7 @@ from time import perf_counter_ns, process_time_ns
 
 import faiss
 import numpy as np
+from scipy.special import betainc
 
 
 @dataclass
@@ -471,6 +472,169 @@ class DynamicIVF:
             latency_ms=latency,
             lists_scanned=scanned,
             candidates=candidates,
+        )
+
+    @staticmethod
+    def _cap_volume_fraction(ratio: np.ndarray, dim: int) -> np.ndarray:
+        ratio = np.clip(np.asarray(ratio, dtype=np.float64), 0.0, 1.0)
+        out = 0.5 * betainc(
+            (dim + 1.0) / 2.0,
+            0.5,
+            np.maximum(0.0, 1.0 - ratio * ratio),
+        )
+        return np.asarray(out, dtype=np.float64)
+
+    def query_geometric_aps(
+        self,
+        queries: np.ndarray,
+        max_probe: int,
+        *,
+        target_recall: float = 0.90,
+        k: int = 10,
+        min_probe: int = 1,
+        radius_recompute: float = 0.01,
+    ) -> QueryResult:
+        """Quake-style geometric APS on the base IVF level.
+
+        The query hypersphere is centred at q with radius equal to the current
+        k-th distance. A candidate partition is approximated by the half-space
+        on its side of the perpendicular bisector between the nearest centroid
+        and its own centroid. The hyperspherical cap fraction is computed with
+        the regularized incomplete beta function, matching the model described
+        in Quake Section 5. Probabilities are renormalized and recomputed when
+        the query radius shrinks by more than `radius_recompute`.
+        """
+        queries = np.ascontiguousarray(queries, dtype=np.float32)
+        active_ids = self._active_ids()
+        if len(active_ids) == 0:
+            raise RuntimeError("empty active index")
+        max_probe = min(max(1, int(max_probe)), len(active_ids))
+        min_probe = min(max(1, int(min_probe)), max_probe)
+        centers = self.centroids[active_ids]
+        center_norm = self.centroid_norm[active_ids]
+        ids_out = np.full((len(queries), k), -1, dtype=np.int64)
+        dist_out = np.full((len(queries), k), np.inf, dtype=np.float32)
+        latency = np.zeros(len(queries), dtype=np.float64)
+        scanned = np.zeros(len(queries), dtype=np.int32)
+        candidates_out = np.zeros(len(queries), dtype=np.int32)
+        self.query_hits_prev = self.query_hits_window.copy()
+        self.query_hits_window[:] = 0
+
+        for row, query in enumerate(queries):
+            start = perf_counter_ns()
+            q_norm = float(query @ query)
+            centroid_distance = q_norm + center_norm - 2.0 * (centers @ query)
+            order = np.argsort(centroid_distance, kind="stable")[:max_probe]
+            selected_lists = active_ids[order]
+            best_pos = np.empty(k, dtype=np.int64)
+            best_dist = np.full(k, np.inf, dtype=np.float32)
+            filled = 0
+            n_candidates = 0
+            scanned_list_ids: list[int] = []
+            scanned_flags = np.zeros(len(order), dtype=bool)
+            cumulative = 0.0
+            probabilities = np.zeros(len(order), dtype=np.float64)
+            rho = np.inf
+
+            def scan_index(position: int) -> None:
+                nonlocal filled, n_candidates, rho
+                list_id = int(selected_lists[position])
+                if scanned_flags[position]:
+                    return
+                scanned_flags[position] = True
+                scanned_list_ids.append(list_id)
+                positions = self.lists[list_id]
+                if len(positions) == 0:
+                    return
+                positions = positions[self.alive[positions]]
+                if len(positions) == 0:
+                    return
+                data = self.vectors[positions]
+                distance = (
+                    q_norm
+                    + self.vector_norm[positions]
+                    - 2.0 * (data @ query)
+                )
+                n_candidates += len(distance)
+                take = min(k, len(distance))
+                local = np.argpartition(distance, take - 1)[:take]
+                merged_pos = np.concatenate([best_pos[:filled], positions[local]])
+                merged_dist = np.concatenate([best_dist[:filled], distance[local]])
+                take_merged = min(k, len(merged_dist))
+                keep = np.argpartition(merged_dist, take_merged - 1)[:take_merged]
+                keep = keep[np.argsort(merged_dist[keep], kind="stable")]
+                best_pos[:take_merged] = merged_pos[keep]
+                best_dist[:take_merged] = merged_dist[keep]
+                filled = take_merged
+                if filled >= k:
+                    rho = float(np.sqrt(max(best_dist[k - 1], 0.0)))
+
+            def recompute_probabilities() -> None:
+                nonlocal cumulative
+                c0 = centers[order[0]]
+                remaining = np.flatnonzero(~scanned_flags)
+                if len(remaining) == 0:
+                    cumulative = 1.0
+                    return
+                delta = centers[order[remaining]] - c0
+                norms = np.linalg.norm(delta, axis=1)
+                valid = norms > 1e-12
+                h = np.zeros(len(remaining), dtype=np.float64)
+                if np.any(valid):
+                    unit = delta[valid] / norms[valid, None]
+                    mid = 0.5 * (centers[order[remaining[valid]]] + c0)
+                    h[valid] = np.einsum("ij,ij->i", mid - query, unit)
+                if not np.isfinite(rho) or rho <= 1e-12:
+                    fractions = np.ones(len(remaining), dtype=np.float64)
+                else:
+                    fractions = self._cap_volume_fraction(h / rho, self.dim)
+                total = float(fractions.sum())
+                if total <= 1e-15:
+                    fractions[:] = 1.0 / len(fractions)
+                else:
+                    fractions /= total
+                p0 = float(np.prod(np.maximum(0.0, 1.0 - fractions)))
+                probabilities[:] = 0.0
+                probabilities[remaining] = (1.0 - p0) * fractions
+                cumulative = p0 + float(probabilities[scanned_flags].sum())
+
+            scan_index(0)
+            if min_probe > 1:
+                for position in range(1, min_probe):
+                    scan_index(position)
+            old_rho = rho
+            recompute_probabilities()
+            while cumulative < target_recall and np.any(~scanned_flags):
+                remaining = np.flatnonzero(~scanned_flags)
+                next_position = int(remaining[np.argmax(probabilities[remaining])])
+                scan_index(next_position)
+                if filled < k:
+                    continue
+                if abs(rho - old_rho) > radius_recompute * max(old_rho, 1e-12):
+                    old_rho = rho
+                    recompute_probabilities()
+                else:
+                    cumulative += float(probabilities[next_position])
+            sort_order = np.argsort(best_dist[:filled], kind="stable")
+            selected_positions = best_pos[:filled][sort_order]
+            ids_out[row, :filled] = self.ids[selected_positions]
+            dist_out[row, :filled] = np.maximum(0.0, best_dist[:filled][sort_order])
+            latency[row] = (perf_counter_ns() - start) / 1e6
+            scanned[row] = len(scanned_list_ids)
+            candidates_out[row] = n_candidates
+            self.query_hits_window[scanned_list_ids] += 1
+
+        alpha = 0.25
+        self.query_temperature *= 1.0 - alpha
+        if self.query_hits_window.sum() > 0:
+            share = self.query_hits_window / self.query_hits_window.sum()
+            self.query_temperature += alpha * share
+        return QueryResult(
+            ids=ids_out,
+            distances=dist_out,
+            latency_ms=latency,
+            lists_scanned=scanned,
+            candidates=candidates_out,
         )
 
     # ------------------------------------------------------------------

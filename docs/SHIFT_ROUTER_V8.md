@@ -84,6 +84,15 @@ The p95 differences in that run (some APS variants looked faster) cannot be
 attributed to pruning because the number of scanned lists and candidates did
 not change. They are process scheduling noise.
 
+We also implemented the geometric model from Quake Section 5, including the
+hyperspherical cap fraction with the regularized incomplete beta function and
+probability renormalization. This does terminate early: on the SIFT S3 pilot it
+scanned 6.35 lists instead of 9.15. But the nominal 90% target produced only
+85.7% observed recall. Targets 97% and 99% scanned 7.31 and 7.81 lists and
+produced 88.4% and 89.4%. Even a 99% internal target lost about 0.9 pp recall
+on SIFT S3/S5. The model is over-confident in this single-level setting; it is a
+negative reproduction, not an APS success.
+
 ## SHIFT-Router
 
 The controller uses only causal state available before the current query batch:
@@ -141,6 +150,7 @@ slightly from the difference of the two median columns.
 | CANDOR | Frozen | 0.9620 | 4.268 | 90.74 | - | - | - |
 | CANDOR | GrowthScan | 0.9865 | 7.256 | 144.58 | +2.44 pp | +70.0% | +59.3% |
 | CANDOR | SHIFT-Router | 0.9865 | 7.364 | 144.93 | +2.44 pp | +72.6% | +59.7% |
+| CANDOR | SHIFT-Router-Cap15 | 0.9805 | 6.409 | 128.33 | +1.85 pp | +48.1% | +41.2% |
 
 ### What the router gets right
 
@@ -151,21 +161,22 @@ slightly from the difference of the two median columns.
 - GloVe S3 is routed to refined split. It has the best low/medium-budget recall
   in that workload: 0.8764, versus 0.8695 GrowthScan and 0.8682 SHIFT-Budget.
 - CANDOR writes remain diffuse, so the router makes zero maintenance calls and
-  follows the scan-only behavior.
+  follows the scan-only behavior. A 1.5x scan cap gives 0.9805 recall,
+  6.409 ms p95 and 128.33 s CPU: a better CANDOR tradeoff than the 1.8x cap.
 
 ### What the router does not solve
 
 - It does not dominate PeriodicFull on recall. PeriodicFull reaches 0.9131 on
   SIFT S5 and 0.8853 on GloVe S5, but at 210 s and 555 s serving CPU
   respectively.
-- It does not make p95 better than Frozen on every workload. CANDOR pays +72.6%
-  p95 for +2.44 pp recall.
+- It does not make p95 better than Frozen on every workload. CANDOR pays +48.1%
+  p95 for +1.85 pp recall with the 1.5x scan cap.
 - It does not close the GloVe S3 recall gap to 0.90. The per-stream calibration
   targets 0.90 on the initial live set; drift and growth still pull below the
   target.
-- Quake's APS is still missing. The radius-based approximation failed, so the
-  next attempt should implement Quake's geometric recall estimator rather than
-  a looser radius heuristic.
+- The geometric APS implementation still overestimates recall in this
+  single-level IVF. It needs calibration or a more faithful reproduction
+  before it can be used as a scheduler primitive.
 
 ## Corrected CANDOR Calibration
 

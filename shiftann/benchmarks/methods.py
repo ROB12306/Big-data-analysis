@@ -20,6 +20,7 @@ class MaintenanceMethod:
     requires_monitoring = False
     adaptive_prune = False
     prune_quantile = 1.0
+    aps_target: float | None = None
 
     def reset(self) -> None:
         pass
@@ -211,6 +212,21 @@ class GrowthScanAPS90(GrowthScan):
     name = "GrowthScan-APS90"
     adaptive_prune = True
     prune_quantile = 0.90
+
+
+class GrowthScanGeometricAPS(GrowthScan):
+    name = "GrowthScan-GeometricAPS"
+    aps_target = 0.90
+
+
+class GrowthScanGeometricAPS97(GrowthScan):
+    name = "GrowthScan-GeometricAPS97"
+    aps_target = 0.97
+
+
+class GrowthScanGeometricAPS99(GrowthScan):
+    name = "GrowthScan-GeometricAPS99"
+    aps_target = 0.99
 
 
 class ShiftPolicy(MaintenanceMethod):
@@ -542,6 +558,7 @@ class ShiftRouter(ShiftHybrid):
     """
 
     name = "SHIFT-Router"
+    max_scan_multiplier = 1.8
 
     def decide(
         self,
@@ -560,7 +577,7 @@ class ShiftRouter(ShiftHybrid):
             self.last_action = "scan"
             return MethodDecision(False, "initial")
         growth = state.live_size / max(initial_live_size, 1)
-        scan_multiplier = min(1.8, max(1.0, growth))
+        scan_multiplier = min(self.max_scan_multiplier, max(1.0, growth))
         coverage_floor = max(0.10, 8.0 / max(state.nlist, 1))
         structural = (
             state.size_cv >= 0.35
@@ -605,6 +622,26 @@ class ShiftRouter(ShiftHybrid):
         )
 
 
+class ShiftRouterGeometricAPS(ShiftRouter):
+    name = "SHIFT-Router-GeometricAPS"
+    aps_target = 0.90
+
+
+class ShiftRouterGeometricAPS97(ShiftRouter):
+    name = "SHIFT-Router-GeometricAPS97"
+    aps_target = 0.97
+
+
+class ShiftRouterGeometricAPS99(ShiftRouter):
+    name = "SHIFT-Router-GeometricAPS99"
+    aps_target = 0.99
+
+
+class ShiftRouterCap15(ShiftRouter):
+    name = "SHIFT-Router-Cap15"
+    max_scan_multiplier = 1.5
+
+
 def build_methods(
     names: list[str],
     *,
@@ -629,6 +666,9 @@ def build_methods(
         "GrowthScan-APS50": GrowthScanAPS50(),
         "GrowthScan-APS75": GrowthScanAPS75(),
         "GrowthScan-APS90": GrowthScanAPS90(),
+        "GrowthScan-GeometricAPS": GrowthScanGeometricAPS(),
+        "GrowthScan-GeometricAPS97": GrowthScanGeometricAPS97(),
+        "GrowthScan-GeometricAPS99": GrowthScanGeometricAPS99(),
         "SHIFT": ShiftPolicy(write_threshold=10_000, period=1),
         "SHIFT-Budget": ShiftPolicy(
             write_threshold=10_000,
@@ -651,6 +691,16 @@ def build_methods(
         ),
         "SHIFT-Hybrid-APS": ShiftHybridAPS(write_threshold=10_000, period=1),
         "SHIFT-Router": ShiftRouter(write_threshold=10_000, period=1),
+        "SHIFT-Router-GeometricAPS": ShiftRouterGeometricAPS(
+            write_threshold=10_000, period=1
+        ),
+        "SHIFT-Router-GeometricAPS97": ShiftRouterGeometricAPS97(
+            write_threshold=10_000, period=1
+        ),
+        "SHIFT-Router-GeometricAPS99": ShiftRouterGeometricAPS99(
+            write_threshold=10_000, period=1
+        ),
+        "SHIFT-Router-Cap15": ShiftRouterCap15(write_threshold=10_000, period=1),
     }
     missing = [name for name in names if name not in available]
     if missing:

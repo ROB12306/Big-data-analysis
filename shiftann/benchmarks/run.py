@@ -256,6 +256,7 @@ def _run_method(
 
         online_cpu = online_mean = online_p95 = 0.0
         scanned_mean = candidate_mean = 0.0
+        aps_target = getattr(method, "aps_target", None)
         if event.window > 0 and len(event.online_rows):
             k_scaled = max(
                 1,
@@ -278,11 +279,20 @@ def _run_method(
                 workload.queries[event.online_rows], dtype=np.float32
             )
             online, online_cpu, _ = _measure(
-                lambda: backend.query(
-                    online_queries,
-                    effective_probe,
-                    k=config.k,
-                    adaptive_prune=use_adaptive_prune,
+                lambda: (
+                    backend.query_geometric_aps(
+                        online_queries,
+                        effective_probe,
+                        target_recall=aps_target,
+                        k=config.k,
+                    )
+                    if aps_target is not None
+                    else backend.query(
+                        online_queries,
+                        effective_probe,
+                        k=config.k,
+                        adaptive_prune=use_adaptive_prune,
+                    )
                 )
             )
             online_mean = float(np.mean(online.latency_ms))
@@ -309,11 +319,20 @@ def _run_method(
             ),
         )
         eval_result, eval_cpu, _ = _measure(
-            lambda: backend.query(
-                eval_queries,
-                eval_probe,
-                k=config.k,
-                adaptive_prune=use_adaptive_prune,
+            lambda: (
+                backend.query_geometric_aps(
+                    eval_queries,
+                    eval_probe,
+                    target_recall=aps_target,
+                    k=config.k,
+                )
+                if aps_target is not None
+                else backend.query(
+                    eval_queries,
+                    eval_probe,
+                    k=config.k,
+                    adaptive_prune=use_adaptive_prune,
+                )
             )
         )
         recall = recall_at_k(eval_result.ids, truth[event.window])

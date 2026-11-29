@@ -172,3 +172,22 @@ def test_shift_router_routes_scan_repair_and_split():
         **kwargs,
     )
     assert not diffuse.maintain and diffuse.reason == "router_scan"
+
+
+def test_geometric_aps_uses_early_termination_with_high_overlap():
+    rng = np.random.default_rng(29)
+    vectors = rng.standard_normal((5000, 16), dtype=np.float32)
+    queries = rng.standard_normal((30, 16), dtype=np.float32)
+    index = DynamicIVF(16, 40, 6000, seed=7, threads=1)
+    index.build(vectors[:4500], np.arange(4500))
+    full = index.query(queries, int(index.active.sum()), k=10)
+    aps = index.query_geometric_aps(
+        queries,
+        int(index.active.sum()),
+        target_recall=0.90,
+        k=10,
+    )
+    hits = sum(len(set(a) & set(b)) for a, b in zip(full.ids, aps.ids))
+    overlap = hits / full.ids.size
+    assert aps.lists_scanned.mean() < full.lists_scanned.mean()
+    assert overlap > 0.95
