@@ -1,0 +1,23 @@
+{
+  "dataset": "glove",
+  "live_size": 850000,
+  "nlist": 512,
+  "nprobe": 48,
+  "queries": 900,
+  "threads": 4,
+  "build_cpu_s": 30.306601849,
+  "per_query_cpu_s": 39.11260817,
+  "grouped_cpu_s": 5.771241653,
+  "per_query_wall_ms": 9778.568486,
+  "grouped_wall_ms": 1442.877467,
+  "cpu_speedup": 6.777156549954642,
+  "wall_speedup": 6.77713022044165,
+  "qps_per_query": 92.03801162598924,
+  "qps_grouped": 623.7535900198517,
+  "per_query_lists_scanned_mean": 48.0,
+  "grouped_lists_scanned_mean": 0.5688888888888889,
+  "per_query_candidates_mean": 83036.69444444444,
+  "grouped_candidates_mean": 83036.69444444444,
+  "result_mismatches": 0,
+  "distance_mismatches": 0
+}

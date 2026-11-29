@@ -134,6 +134,13 @@ growth, query shift and partition imbalance. It is evaluated in
   universal latency winner. NO-GO for the claim that a Quake-style split alone
   explains Quake's performance.
 
+### Quake multi-query execution
+
+On identical index and nprobe, grouping queries by partition is 5.18x faster
+on SIFT1M (650K, nprobe 10) and 6.78x faster on GloVe (850K, nprobe 48).
+SIFT has zero distance mismatches and five equal-distance ID ties; GloVe has
+zero result mismatches. This is a separate throughput result, not a P95 claim.
+
 ### Held-out seed 48
 
 The thresholds were frozen and seed 48 was used once, outside the tuning seeds:

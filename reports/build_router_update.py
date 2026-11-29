@@ -41,7 +41,7 @@ def add_table(doc, frame, columns):
                     run.font.size = Pt(7.5)
 
 
-def build_docx(aggregate, paired, heldout, closed):
+def build_docx(aggregate, paired, heldout, closed, grouped):
     doc = Document()
     section = doc.sections[0]
     section.top_margin = Inches(0.7)
@@ -209,6 +209,29 @@ def build_docx(aggregate, paired, heldout, closed):
         "GloVe S3 every-3 target 0.88 reaches 0.8782 / 17.752 ms / 475.37 s "
         "versus Router 0.8434 / 13.141 ms / 333.87 s."
     )
+    doc.add_heading("6. Quake Multi-Query Execution", level=1)
+    doc.add_paragraph(
+        "The same index and nprobe with queries grouped by partition is much "
+        "faster than the per-query path. SIFT1M 650K at nprobe 10 improves "
+        "5.18x; GloVe 850K at nprobe 48 improves 6.78x. SIFT has zero distance "
+        "mismatches and five equal-distance ID ties; GloVe has zero result "
+        "mismatches. This is a throughput result, not a P95 result."
+    )
+    add_table(
+        doc,
+        grouped,
+        [
+            "dataset",
+            "live_size",
+            "nprobe",
+            "queries",
+            "per_query_cpu_s",
+            "grouped_cpu_s",
+            "cpu_speedup",
+            "qps_per_query",
+            "qps_grouped",
+        ],
+    )
 
     path = OUT / "SHIFT-ANN_Router_Update_Report.docx"
     doc.save(path)
@@ -308,6 +331,17 @@ def build_pptx():
             "Next: periodic exact monitoring or calibrated proxy",
         ],
     )
+    add_slide(
+        prs,
+        "Quake Also Wins Through Batch Execution",
+        [
+            "Group queries by partition and scan each list once per batch",
+            "SIFT1M: 5.18x CPU speedup, 462 -> 2395 QPS",
+            "GloVe: 6.78x CPU speedup, 92 -> 624 QPS",
+            "SIFT distance mismatches 0/900; ID ties 5/900; GloVe exact match",
+            "This is throughput, not a per-query P95 claim",
+        ],
+    )
     path = OUT / "SHIFT-ANN_Router_Update_Talk.pptx"
     prs.save(path)
     return path
@@ -349,7 +383,8 @@ def main():
         )
     ].copy()
     closed["calls"] = closed.calls.fillna(0).astype(int)
-    docx_path = build_docx(aggregate, paired, heldout, closed)
+    grouped = pd.read_csv(ROOT / "reports" / "data" / "bench-v17" / "grouped_scan.csv")
+    docx_path = build_docx(aggregate, paired, heldout, closed, grouped)
     pptx_path = build_pptx()
     convert_pdf(docx_path)
     convert_pdf(pptx_path)

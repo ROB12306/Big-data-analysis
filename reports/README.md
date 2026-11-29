@@ -20,6 +20,7 @@
 | `data/bench-v12/` | Held-out seed 48 validation for SHIFT-Router |
 | `data/bench-v15/` | Closed-loop exact recall monitoring tradeoff |
 | `data/bench-v16/` | Periodic exact recall monitoring tradeoff |
+| `data/bench-v17/` | Multi-query grouped-scan throughput result |
 
 Final held-out run: `results/final-writegate2`  
 Test query pool, workload seeds 45–47, SIFT1M, exact live-set Top-10.

@@ -18,6 +18,16 @@ class QueryResult:
 
 
 @dataclass
+class GroupedQueryResult:
+    ids: np.ndarray
+    distances: np.ndarray
+    cpu_s: float
+    wall_ms: float
+    lists_scanned_mean: float
+    candidates_mean: float
+
+
+@dataclass
 class MaintenanceResult:
     action: str
     cpu_s: float
@@ -635,6 +645,114 @@ class DynamicIVF:
             latency_ms=latency,
             lists_scanned=scanned,
             candidates=candidates_out,
+        )
+
+    def query_grouped(
+        self,
+        queries: np.ndarray,
+        nprobe: int,
+        *,
+        k: int = 10,
+    ) -> GroupedQueryResult:
+        """Scan each inverted list once for all queries that request it.
+
+        This is the multi-query execution idea used by Quake: instead of
+        scanning a list independently per query, group queries by partition and
+        reuse one distance matrix per partition.
+        """
+        queries = np.ascontiguousarray(queries, dtype=np.float32)
+        active_ids = self._active_ids()
+        if len(active_ids) == 0:
+            raise RuntimeError("empty active index")
+        nprobe = min(max(1, int(nprobe)), len(active_ids))
+        start_wall = perf_counter_ns()
+        start_cpu = process_time_ns()
+        q_norm = np.einsum("ij,ij->i", queries, queries)
+        centers = self.centroids[active_ids]
+        center_norm = self.centroid_norm[active_ids]
+        centroid_distance = (
+            q_norm[:, None]
+            + center_norm[None, :]
+            - 2.0 * (queries @ centers.T)
+        )
+        if nprobe == len(active_ids):
+            selected = np.argsort(centroid_distance, axis=1, kind="stable")
+        else:
+            selected = np.argpartition(
+                centroid_distance, nprobe - 1, axis=1
+            )[:, :nprobe]
+            order = np.argsort(
+                np.take_along_axis(centroid_distance, selected, axis=1),
+                axis=1,
+                kind="stable",
+            )
+            selected = np.take_along_axis(selected, order, axis=1)
+
+        best_pos = np.full((len(queries), k), -1, dtype=np.int64)
+        best_dist = np.full((len(queries), k), np.inf, dtype=np.float32)
+        filled = np.zeros(len(queries), dtype=np.int32)
+        list_queries: list[list[int]] = [[] for _ in range(len(active_ids))]
+        for query_index, row in enumerate(selected):
+            for active_position in row:
+                list_queries[int(active_position)].append(query_index)
+        candidates = 0
+        scanned_lists = 0
+        for active_position, query_indices in enumerate(list_queries):
+            if not query_indices:
+                continue
+            scanned_lists += 1
+            list_id = int(active_ids[active_position])
+            positions = self.lists[list_id]
+            if len(positions) == 0:
+                continue
+            positions = positions[self.alive[positions]]
+            if len(positions) == 0:
+                continue
+            q_idx = np.asarray(query_indices, dtype=np.int64)
+            data = self.vectors[positions]
+            query_block = queries[q_idx]
+            distance = (
+                q_norm[q_idx, None]
+                + self.vector_norm[positions][None, :]
+                - 2.0 * (query_block @ data.T)
+            )
+            candidates += int(distance.size)
+            for local, query_index in enumerate(q_idx):
+                row_distance = distance[local]
+                take = min(k, len(row_distance))
+                local_top = np.argpartition(row_distance, take - 1)[:take]
+                old_filled = int(filled[query_index])
+                merged_pos = np.concatenate(
+                    [best_pos[query_index, :old_filled], positions[local_top]]
+                )
+                merged_dist = np.concatenate(
+                    [best_dist[query_index, :old_filled], row_distance[local_top]]
+                )
+                take_merged = min(k, len(merged_dist))
+                keep = np.argpartition(
+                    merged_dist, take_merged - 1
+                )[:take_merged]
+                keep = keep[np.argsort(merged_dist[keep], kind="stable")]
+                best_pos[query_index, :take_merged] = merged_pos[keep]
+                best_dist[query_index, :take_merged] = merged_dist[keep]
+                filled[query_index] = take_merged
+        ids_out = np.full((len(queries), k), -1, dtype=np.int64)
+        dist_out = np.full((len(queries), k), np.inf, dtype=np.float32)
+        for query_index in range(len(queries)):
+            count = int(filled[query_index])
+            order = np.argsort(best_dist[query_index, :count], kind="stable")
+            positions = best_pos[query_index, :count][order]
+            ids_out[query_index, :count] = self.ids[positions]
+            dist_out[query_index, :count] = np.maximum(
+                0.0, best_dist[query_index, :count][order]
+            )
+        return GroupedQueryResult(
+            ids=ids_out,
+            distances=dist_out,
+            cpu_s=(process_time_ns() - start_cpu) / 1e9,
+            wall_ms=(perf_counter_ns() - start_wall) / 1e6,
+            lists_scanned_mean=scanned_lists / max(1, len(queries)),
+            candidates_mean=candidates / max(1, len(queries)),
         )
 
     # ------------------------------------------------------------------

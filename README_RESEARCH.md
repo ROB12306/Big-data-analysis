@@ -51,6 +51,8 @@ the drift boundary.
   corrected S5 stream, baseline contracts, error analysis and SHIFT insights.
 - `docs/SHIFT_ROUTER_V8.md`: Quake source-level diagnosis, APS negative result,
   and the three-way SHIFT-Router results.
+- `docs/GROUPED_SCAN.md`: multi-query grouped-scan throughput experiment,
+  the execution-side source of Quake's speed advantage.
 - `patches/quake-delete-map.patch`: correctness fix for the pinned Quake tree.
 
 ## Final Evidence

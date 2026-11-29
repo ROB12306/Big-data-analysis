@@ -213,3 +213,15 @@ def test_recall_control_increases_probe_to_monitor_target():
     assert recall >= 0.95
     assert cpu >= 0.0
     assert evaluations >= 1
+
+
+def test_grouped_scan_matches_per_query_scan():
+    rng = np.random.default_rng(37)
+    vectors = rng.standard_normal((3000, 10), dtype=np.float32)
+    queries = rng.standard_normal((40, 10), dtype=np.float32)
+    index = DynamicIVF(10, 24, 4000, seed=9, threads=1)
+    index.build(vectors[:2600], np.arange(2600))
+    per_query = index.query(queries, 8, k=10)
+    grouped = index.query_grouped(queries, 8, k=10)
+    for left, right in zip(per_query.ids, grouped.ids):
+        assert set(left.tolist()) == set(right.tolist())

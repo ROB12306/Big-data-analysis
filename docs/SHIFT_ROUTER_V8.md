@@ -275,6 +275,8 @@ cheap recall proxy calibrated against the online query distribution.
 1. Quake's latency advantage is a system effect, not a split primitive. The
    cheap transferable parts are access-aware cost and refinement; the expensive
    and important part is APS plus multi-query/multi-level execution.
+   A grouped multi-query scan is 5.18x faster on SIFT1M and 6.78x faster on
+   GloVe at identical nprobe and neighbor sets (`docs/GROUPED_SCAN.md`).
 2. A simple radius early-stop is too loose in high-dimensional IVF. Do not
    present it as APS.
 3. A three-way controller is more robust than a single maintenance policy.

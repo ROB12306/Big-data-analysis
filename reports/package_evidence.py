@@ -56,6 +56,7 @@ def main():
         (ROOT / "docs/BUDGET_SWEEP.md", "docs/BUDGET_SWEEP.md"),
         (ROOT / "docs/BENCHMARK_EXTENSION.md", "docs/BENCHMARK_EXTENSION.md"),
         (ROOT / "docs/SHIFT_ROUTER_V8.md", "docs/SHIFT_ROUTER_V8.md"),
+        (ROOT / "docs/GROUPED_SCAN.md", "docs/GROUPED_SCAN.md"),
         (ROOT / "reports/SHIFT-ANN_Benchmark_Extension_Report.pdf", "reports/benchmark_extension_report.pdf"),
         (ROOT / "reports/SHIFT-ANN_Benchmark_Extension_Talk.pdf", "reports/benchmark_extension_talk.pdf"),
         (ROOT / "reports/SHIFT-ANN_Router_Update_Report.pdf", "reports/router_update_report.pdf"),
@@ -81,6 +82,7 @@ def main():
         (ROOT / "shiftann/benchmarks/combine_heldout.py", "code/benchmarks/combine_heldout.py"),
         (ROOT / "reports/build_benchmark_extension.py", "code/build_benchmark_extension.py"),
         (ROOT / "reports/build_router_update.py", "code/build_router_update.py"),
+        (ROOT / "shiftann/benchmarks/grouped_scan_bench.py", "code/benchmarks/grouped_scan_bench.py"),
         (ROOT / "reports/append_extension_to_final.py", "code/append_extension_to_final.py"),
         (ROOT / "reports/append_extension_to_talk.py", "code/append_extension_to_talk.py"),
         (ROOT / "tests/test_benchmark_ivf.py", "code/tests/test_benchmark_ivf.py"),
@@ -185,6 +187,8 @@ def main():
         manifest.append(add(ROOT / "reports/data/bench-v16" / name, f"bench_v16/{name}"))
     for path in sorted((ROOT / "reports/data/bench-v16/figures").glob("*.png")):
         manifest.append(add(path, f"figures/bench_v16/{path.name}"))
+    for name in ("grouped_scan.csv", "grouped_scan.json", "README.md"):
+        manifest.append(add(ROOT / "reports/data/bench-v17" / name, f"bench_v17/{name}"))
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))
     archive = shutil.make_archive(
         str(ROOT / "reports" / "SHIFT-ANN_Evidence"), "zip", root_dir=OUT

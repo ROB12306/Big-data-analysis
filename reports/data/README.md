@@ -82,3 +82,9 @@ Monitoring every third window reduces monitor CPU about 3x, but remains more
 expensive than the open-loop Router. It is only suitable for strict recall SLO
 with latency slack.
 
+## Grouped multi-query scan (`bench-v17/`)
+
+Grouping queries by partition yields 5.18x CPU speedup on SIFT1M and 6.78x on
+GloVe with identical nprobe, candidate counts and distances. This quantifies
+the execution-side advantage of Quake. It does not supply per-query P95.
+
