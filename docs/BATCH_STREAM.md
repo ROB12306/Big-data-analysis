@@ -80,13 +80,45 @@ which subsystem is on the critical path.
 - Grouped runs have no valid per-query P95; QPS/batch CPU are the metrics.
 - Maintenance under GQ-high is applied after each window but was not tuned for
   batch mode.
-- CANDOR batch mode is not included in this run.
+- CANDOR batch mode is included at seed 45 only.
+
+## Seed robustness and CANDOR
+
+The SIFT/GloVe batch comparison was repeated on seeds 45, 46 and 47, using
+`PQ-base` versus `GQ-high`:
+
+| Dataset | Scenario | PQ recall / CPU / QPS | GQ-high recall / CPU / QPS |
+|---|---|---:|---:|
+| SIFT | S3 | 0.9006 / 179.76 s / 363 | **0.9968 / 128.65 s / 558** |
+| SIFT | S5 | 0.8987 / 166.91 s / 404 | **0.9969 / 126.55 s / 592** |
+| GloVe | S3 | 0.8610 / 681.01 s / 87 | **0.9529 / 285.95 s / 225** |
+| GloVe | S5 | 0.8601 / 687.21 s / 87 | **0.9528 / 282.64 s / 232** |
+
+The direction is identical on every seed and scenario: grouped high dominates
+per-query base in recall, total CPU and QPS.
+
+CANDOR batch mode (seed 45):
+
+| Method | Recall | Total CPU s | QPS |
+|---|---:|---:|---:|
+| PQ-base (nprobe 16) | 0.9572 | 65.41 | 423 |
+| GQ-high (nprobe 48) | **0.9957** | **45.01** | **711** |
+
+Thus the batch conclusion now covers SIFT1M, GloVe-1.2M and CANDOR-compatible
+SIFT, with the SIFT/GloVe result replicated over three additional seeds.
 
 ## Reproduction
 
 ```bash
 python -m shiftann.benchmarks.batch_stream_bench \
   --datasets sift glove --scenarios S3 S5 --threads 4
+
+python -m shiftann.benchmarks.batch_stream_bench \
+  --datasets sift glove --scenarios S3 S5 --seeds 45 46 47 \
+  --variants PQ-base GQ-high --out reports/data/bench-v21
+
+python -m shiftann.benchmarks.batch_stream_bench \
+  --datasets candor --candor-seeds 45 --out reports/data/bench-v20
 ```
 
 Output: `reports/data/bench-v19/`.

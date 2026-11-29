@@ -23,6 +23,8 @@
 | `data/bench-v17/` | Multi-query grouped-scan throughput result |
 | `data/bench-v18/` | Grouped-scan recall/CPU frontier under matched budgets |
 | `data/bench-v19/` | Dynamic batch-mode stream comparison |
+| `data/bench-v20/` | CANDOR batch-mode result |
+| `data/bench-v21/` | Multi-seed SIFT/GloVe batch validation |
 
 Final held-out run: `results/final-writegate2`  
 Test query pool, workload seeds 45–47, SIFT1M, exact live-set Top-10.

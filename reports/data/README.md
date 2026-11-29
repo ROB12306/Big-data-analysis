@@ -102,3 +102,9 @@ recall, total CPU and QPS simultaneously. Maintenance under grouped high changes
 no recall and costs 0.008-0.022 s. This is the strongest deployment-boundary
 result in the project.
 
+## Batch seed robustness (`bench-v20/`, `bench-v21/`)
+
+- SIFT/GloVe seeds 45-47 reproduce the batch result in every seed/scenario.
+- CANDOR batch (seed 45): per-query base 0.9572 / 65.41 s / 423 QPS; grouped
+  high 0.9957 / 45.01 s / 711 QPS.
+

@@ -168,6 +168,12 @@ deployment-conditional: batch throughput mode is dominated by execution and
 scan width, while per-query P95 mode is where maintenance/scan control matters.
 This is the strongest current research finding.
 
+The batch result replicates on seeds 45-47 and CANDOR. SIFT S3/S5 grouped high
+reaches 0.9968/0.9969 recall at 128.6/126.5 s total CPU versus 0.9006/0.8987 at
+179.8/166.9 s for per-query base. GloVe S3/S5 reaches 0.9529/0.9528 at 286/283 s
+versus 0.8610/0.8601 at 681/687 s. CANDOR reaches 0.9957 at 45.0 s versus
+0.9572 at 65.4 s.
+
 ### Held-out seed 48
 
 The thresholds were frozen and seed 48 was used once, outside the tuning seeds:

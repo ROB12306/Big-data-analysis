@@ -14,6 +14,7 @@ from .ivf import DynamicIVF
 from .methods import build_methods
 from .workloads import (
     BenchmarkSpec,
+    build_candor_sift_workload,
     build_prepared_workload,
     load_or_compute_truth,
 )
@@ -30,12 +31,33 @@ def measure(fn):
     )
 
 
-def spec_for(dataset: str, scenario: str) -> BenchmarkSpec:
+def spec_for(dataset: str, scenario: str, seed: int = 48) -> BenchmarkSpec:
+    if dataset == "candor":
+        return BenchmarkSpec(
+            name="final-candor-sift",
+            dataset="sift",
+            scenario="CANDOR",
+            seed=seed,
+            windows=9,
+            initial_size=50_000,
+            inserts_per_window=100_000,
+            online_per_window=600,
+            eval_queries=300,
+            hotspot_fraction=0.95,
+            drift_start=1,
+            eval_pool="test",
+            nlist=512,
+            nprobes=[8, 12, 16, 24, 32, 48, 64],
+            target_recall=0.90,
+            calibration_queries=300,
+            candor_initial=50_000,
+            candor_step=100_000,
+        )
     return BenchmarkSpec(
         name=f"heldout-{dataset}-{scenario}",
         dataset=dataset,
         scenario=scenario,
-        seed=48,
+        seed=seed,
         windows=12,
         initial_size=650_000 if dataset == "sift" else 850_000,
         inserts_per_window=10_000,
@@ -52,11 +74,11 @@ def spec_for(dataset: str, scenario: str) -> BenchmarkSpec:
 
 
 def base_probe(dataset: str) -> int:
-    return 10 if dataset == "sift" else 48
+    return {"sift": 10, "glove": 48, "candor": 16}[dataset]
 
 
 def high_probe(dataset: str) -> int:
-    return 48 if dataset == "sift" else 128
+    return {"sift": 48, "glove": 128, "candor": 48}[dataset]
 
 
 def run_one(
@@ -88,8 +110,8 @@ def run_one(
     method = build_methods(
         [maintenance],
         clock_period=2,
-        max_partition_size=3000 if dataset == "sift" else 5000,
-        min_partition_size=80 if dataset == "sift" else 160,
+        max_partition_size=5000 if dataset == "glove" else 3000,
+        min_partition_size=40 if dataset == "candor" else (80 if dataset == "sift" else 160),
         shift_budget_fraction=0.15,
     )[maintenance]
     method.reset()
@@ -224,42 +246,63 @@ def main() -> None:
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--datasets", nargs="+", default=["sift", "glove"])
     parser.add_argument("--scenarios", nargs="+", default=["S3", "S5"])
+    parser.add_argument("--seeds", nargs="+", type=int, default=[48])
+    parser.add_argument("--candor-seeds", nargs="+", type=int, default=[45])
+    parser.add_argument("--candor-truth-root", default="results/bench-v9/candor/_truth")
+    parser.add_argument(
+        "--variants",
+        nargs="+",
+        default=["PQ-base", "GQ-base", "GQ-high", "GQ-high-Router"],
+    )
     args = parser.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     all_rows = []
+    tasks = []
     for dataset in args.datasets:
-        for scenario in args.scenarios:
-            spec = spec_for(dataset, scenario)
-            print(f"building {dataset}/{scenario}")
-            workload = build_prepared_workload(spec, root=args.root)
-            truth = load_or_compute_truth(
-                workload,
-                truth_root=args.truth_root,
-                k=10,
-                threads=max(16, args.threads * 4),
-            )
-            variants = [
-                ("PQ-base", "per_query", base_probe(dataset), "Frozen"),
-                ("GQ-base", "grouped", base_probe(dataset), "Frozen"),
-                ("GQ-high", "grouped", high_probe(dataset), "Frozen"),
-                ("GQ-high-Router", "grouped", high_probe(dataset), "SHIFT-Router"),
-            ]
-            for method_name, mode, nprobe, maintenance in variants:
-                print(f"  {method_name}")
-                all_rows.extend(
-                    run_one(
-                        workload,
-                        truth,
-                        dataset=dataset,
-                        scenario=scenario,
-                        method_name=method_name,
-                        query_mode=mode,
-                        nprobe=nprobe,
-                        maintenance=maintenance,
-                        threads=args.threads,
-                    )
+        if dataset == "candor":
+            for seed in args.candor_seeds:
+                tasks.append(("candor", "CANDOR", seed, args.candor_truth_root))
+        else:
+            for scenario in args.scenarios:
+                for seed in args.seeds:
+                    tasks.append((dataset, scenario, seed, args.truth_root))
+    for dataset, scenario, seed, truth_root in tasks:
+        spec = spec_for(dataset, scenario, seed)
+        print(f"building {dataset}/{scenario}/seed={seed}")
+        workload = (
+            build_candor_sift_workload(spec, root=args.root)
+            if dataset == "candor"
+            else build_prepared_workload(spec, root=args.root)
+        )
+        truth = load_or_compute_truth(
+            workload,
+            truth_root=truth_root,
+            k=10,
+            threads=max(16, args.threads * 4),
+        )
+        variants = [
+            ("PQ-base", "per_query", base_probe(dataset), "Frozen"),
+            ("GQ-base", "grouped", base_probe(dataset), "Frozen"),
+            ("GQ-high", "grouped", high_probe(dataset), "Frozen"),
+            ("GQ-high-Router", "grouped", high_probe(dataset), "SHIFT-Router"),
+        ]
+        variants = [item for item in variants if item[0] in args.variants]
+        for method_name, mode, nprobe, maintenance in variants:
+            print(f"  {method_name}")
+            all_rows.extend(
+                run_one(
+                    workload,
+                    truth,
+                    dataset=dataset,
+                    scenario=scenario,
+                    method_name=method_name,
+                    query_mode=mode,
+                    nprobe=nprobe,
+                    maintenance=maintenance,
+                    threads=args.threads,
                 )
+            )
     frame = pd.DataFrame(all_rows)
     frame.to_csv(out / "batch_stream_windows.csv", index=False)
     summary = (

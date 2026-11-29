@@ -267,6 +267,13 @@ def build_docx(aggregate, paired, heldout, closed, grouped, frontier, batch):
             "maintenance_cpu_s",
         ],
     )
+    doc.add_paragraph(
+        "The direction replicates on seeds 45-47. SIFT S3/S5 grouped high reaches "
+        "0.9968/0.9969 recall versus 0.9006/0.8987 for per-query base, while "
+        "using 128.6/126.5 s versus 179.8/166.9 s. GloVe S3/S5 reaches "
+        "0.9529/0.9528 at 286/283 s versus 0.8610/0.8601 at 681/687 s. CANDOR "
+        "batch reaches 0.9957 at 45.0 s versus 0.9572 at 65.4 s."
+    )
 
     path = OUT / "SHIFT-ANN_Router_Update_Report.docx"
     doc.save(path)
