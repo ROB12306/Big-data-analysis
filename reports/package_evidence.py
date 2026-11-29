@@ -90,6 +90,8 @@ def main():
         (ROOT / "reports/append_extension_to_talk.py", "code/append_extension_to_talk.py"),
         (ROOT / "reports/append_batch_to_final.py", "code/append_batch_to_final.py"),
         (ROOT / "reports/append_batch_to_talk.py", "code/append_batch_to_talk.py"),
+        (ROOT / "reports/append_batch_robustness_to_final.py", "code/append_batch_robustness_to_final.py"),
+        (ROOT / "reports/append_batch_robustness_to_talk.py", "code/append_batch_robustness_to_talk.py"),
         (ROOT / "tests/test_benchmark_ivf.py", "code/tests/test_benchmark_ivf.py"),
         (ROOT / "configs/benchmarks/final_sift.yaml", "configs/final_sift.yaml"),
         (ROOT / "configs/benchmarks/final_sift_s5.yaml", "configs/final_sift_s5.yaml"),
