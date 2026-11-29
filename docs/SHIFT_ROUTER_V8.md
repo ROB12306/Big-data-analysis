@@ -247,9 +247,28 @@ The online monitor is representative, but expensive:
 Exact online monitoring does close the GloVe recall gap, but its cost is
 1.2-2.6x the open-loop serving CPU and the p95 penalty is large. Lowering the
 target to 0.88 reduces the cost but still does not beat the open-loop router.
-Direct label monitoring is therefore not a free improvement; the next attempt
-should monitor every N windows or use a cheap recall proxy calibrated against
-the online query distribution.
+Direct label monitoring is therefore not a free improvement. Monitoring every
+third window reduces the monitoring CPU by about 3x, but the serving CPU and
+p95 penalties remain:
+
+| Workload | Method | Recall | p95 ms | Serving CPU s |
+|---|---|---:|---:|---:|
+| SIFT S3 | Router | 0.9098 | 4.468 | 112.95 |
+| SIFT S3 | Online every-3 target 0.90 | 0.9315 | 6.610 | 152.96 |
+| SIFT S3 | Online every-3 target 0.88 | 0.9209 | 5.997 | 135.63 |
+| SIFT S5 | Router | 0.9026 | 3.953 | 104.84 |
+| SIFT S5 | Online every-3 target 0.90 | 0.9255 | 5.436 | 141.17 |
+| SIFT S5 | Online every-3 target 0.88 | 0.9140 | 4.787 | 121.07 |
+| GloVe S3 | Router | 0.8434 | 13.141 | 333.87 |
+| GloVe S3 | Online every-3 target 0.90 | 0.8980 | 23.427 | 576.08 |
+| GloVe S3 | Online every-3 target 0.88 | 0.8782 | 17.752 | 475.37 |
+| GloVe S5 | Router | 0.8381 | 11.625 | 307.23 |
+| GloVe S5 | Online every-3 target 0.90 | 0.8936 | 18.265 | 483.78 |
+| GloVe S5 | Online every-3 target 0.88 | 0.8892 | 15.270 | 399.19 |
+
+Periodic exact monitoring is a valid fallback when recall SLO is strict and
+latency has slack, but it is not the main method. The next attempt should use a
+cheap recall proxy calibrated against the online query distribution.
 
 ## Research Insights
 

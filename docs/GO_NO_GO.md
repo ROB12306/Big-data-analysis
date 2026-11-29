@@ -155,3 +155,10 @@ from 98.1 to 199.6 s on SIFT S3 and from 306.5 to 672.4 s on GloVe S3. A 0.88
 target lowers the cost but still loses to the open-loop router. Exact label
 monitoring is valid but not efficient enough for the main method.
 
+Monitoring every third window cuts monitor CPU by about 3x, but does not change
+the conclusion. SIFT S3 every-3 target 0.90 is 0.9315 recall / 6.61 ms /
+152.96 s versus Router 0.9098 / 4.47 ms / 112.95 s. GloVe S3 every-3 target
+0.88 is 0.8782 / 17.75 ms / 475.37 s versus Router 0.8434 / 13.14 ms /
+333.87 s. Use exact monitoring only under a strict recall SLO with latency
+slack.
+

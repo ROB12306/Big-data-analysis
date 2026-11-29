@@ -202,6 +202,13 @@ def build_docx(aggregate, paired, heldout, closed):
         "672.4 s. A 0.88 target is cheaper but still loses to the open-loop "
         "Router. Periodic monitoring or a calibrated proxy is the next step."
     )
+    doc.add_paragraph(
+        "Monitoring every third window reduces monitor CPU about 3x, but the "
+        "cost remains high. SIFT S3 every-3 target 0.88 reaches 0.9209 / "
+        "5.997 ms / 135.63 s versus Router 0.9098 / 4.468 ms / 112.95 s. "
+        "GloVe S3 every-3 target 0.88 reaches 0.8782 / 17.752 ms / 475.37 s "
+        "versus Router 0.8434 / 13.141 ms / 333.87 s."
+    )
 
     path = OUT / "SHIFT-ANN_Router_Update_Report.docx"
     doc.save(path)
@@ -329,13 +336,15 @@ def main():
     heldout = pd.read_csv(ROOT / "reports" / "data" / "bench-v12" / "aggregate_summary.csv")
     heldout = heldout[heldout.method.isin(["Frozen", "GrowthScan", "SHIFT-Router"])].copy()
     heldout["calls"] = heldout.calls.fillna(0).astype(int)
-    closed = pd.read_csv(ROOT / "reports" / "data" / "bench-v15" / "aggregate_summary.csv")
+    closed = pd.read_csv(ROOT / "reports" / "data" / "bench-v16" / "aggregate_summary.csv")
     closed = closed[
         closed.method.isin(
             [
                 "SHIFT-Router",
                 "SHIFT-Router-RecallOnline",
                 "SHIFT-Router-RecallOnline88",
+                "SHIFT-Router-RecallOnlineP3",
+                "SHIFT-Router-RecallOnlineP3-88",
             ]
         )
     ].copy()

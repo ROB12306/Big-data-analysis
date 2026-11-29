@@ -76,3 +76,9 @@ query monitoring is representative, but exact live-set recall costs 1.2-2.6x
 the open-loop serving CPU. This is a negative efficiency result, not a promoted
 method.
 
+## Periodic monitoring (`bench-v16/`)
+
+Monitoring every third window reduces monitor CPU about 3x, but remains more
+expensive than the open-loop Router. It is only suitable for strict recall SLO
+with latency slack.
+

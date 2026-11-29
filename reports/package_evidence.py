@@ -105,6 +105,7 @@ def main():
         (ROOT / "configs/benchmarks/heldout_recall_control.yaml", "configs/heldout_recall_control.yaml"),
         (ROOT / "configs/benchmarks/heldout_recall_online.yaml", "configs/heldout_recall_online.yaml"),
         (ROOT / "configs/benchmarks/heldout_recall_online88.yaml", "configs/heldout_recall_online88.yaml"),
+        (ROOT / "configs/benchmarks/heldout_recall_periodic.yaml", "configs/heldout_recall_periodic.yaml"),
         (ROOT / "patches/quake-delete-map.patch", "patches/quake-delete-map.patch"),
     ]
     for path, label in candidates:
@@ -171,6 +172,19 @@ def main():
         manifest.append(add(ROOT / "reports/data/bench-v15" / name, f"bench_v15/{name}"))
     for path in sorted((ROOT / "reports/data/bench-v15/figures").glob("*.png")):
         manifest.append(add(path, f"figures/bench_v15/{path.name}"))
+    for name in (
+        "combined_windows.csv",
+        "aggregate_summary.csv",
+        "seed_summary.csv",
+        "paired_summary.csv",
+        "prediction_analysis.csv",
+        "maintenance_effect_summary.csv",
+        "README.md",
+        "manifest.json",
+    ):
+        manifest.append(add(ROOT / "reports/data/bench-v16" / name, f"bench_v16/{name}"))
+    for path in sorted((ROOT / "reports/data/bench-v16/figures").glob("*.png")):
+        manifest.append(add(path, f"figures/bench_v16/{path.name}"))
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))
     archive = shutil.make_archive(
         str(ROOT / "reports" / "SHIFT-ANN_Evidence"), "zip", root_dir=OUT

@@ -24,6 +24,7 @@ class MaintenanceMethod:
     recall_control = False
     recall_target = 0.90
     recall_monitor_source = "validation"
+    recall_control_period = 1
 
     def reset(self) -> None:
         pass
@@ -680,6 +681,22 @@ class ShiftRouterRecallOnline88(ShiftRouter):
     recall_monitor_source = "online"
 
 
+class ShiftRouterRecallOnlineP3(ShiftRouter):
+    name = "SHIFT-Router-RecallOnlineP3"
+    recall_control = True
+    recall_target = 0.90
+    recall_monitor_source = "online"
+    recall_control_period = 3
+
+
+class ShiftRouterRecallOnlineP3_88(ShiftRouter):
+    name = "SHIFT-Router-RecallOnlineP3-88"
+    recall_control = True
+    recall_target = 0.88
+    recall_monitor_source = "online"
+    recall_control_period = 3
+
+
 def build_methods(
     names: list[str],
     *,
@@ -749,6 +766,12 @@ def build_methods(
             write_threshold=10_000, period=1
         ),
         "SHIFT-Router-RecallOnline88": ShiftRouterRecallOnline88(
+            write_threshold=10_000, period=1
+        ),
+        "SHIFT-Router-RecallOnlineP3": ShiftRouterRecallOnlineP3(
+            write_threshold=10_000, period=1
+        ),
+        "SHIFT-Router-RecallOnlineP3-88": ShiftRouterRecallOnlineP3_88(
             write_threshold=10_000, period=1
         ),
     }

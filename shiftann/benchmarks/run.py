@@ -266,6 +266,8 @@ def _run_method(
 
     reference_p95: float | None = None
     last_online_p95: float | None = None
+    last_control_probe: int | None = None
+    last_control_nlist: int | None = None
     updates_since = 0
     initial_live_size = len(workload.initial_rows)
     records: list[WindowRecord] = []
@@ -363,11 +365,27 @@ def _run_method(
             monitor_rows = np.asarray(
                 workload.metadata.get("monitor_rows", []), dtype=np.int64
             )
-        if (
+        control_period = max(
+            1, int(getattr(method, "recall_control_period", 1))
+        )
+        control_due = (
             getattr(method, "recall_control", False)
             and event.window > 0
+            and event.window % control_period == 0
             and len(monitor_rows) > 0
+        )
+        if (
+            getattr(method, "recall_control", False)
+            and not control_due
+            and last_control_probe is not None
+            and last_control_nlist is not None
         ):
+            ratio = backend.active.sum() / max(last_control_nlist, 1)
+            planned_probe = min(
+                int(backend.active.sum()),
+                max(planned_probe, int(round(last_control_probe * ratio))),
+            )
+        if control_due:
             monitor_queries = np.ascontiguousarray(
                 workload.queries[monitor_rows], dtype=np.float32
             )
@@ -386,6 +404,8 @@ def _run_method(
                     threads=config.threads,
                 )
             )
+            last_control_probe = planned_probe
+            last_control_nlist = int(backend.active.sum())
         if event.window > 0 and len(event.online_rows):
             online_queries = np.ascontiguousarray(
                 workload.queries[event.online_rows], dtype=np.float32

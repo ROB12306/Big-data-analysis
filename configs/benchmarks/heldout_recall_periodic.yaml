@@ -1,0 +1,20 @@
+out_dir: results/bench-v16/heldout
+root: data
+threads: 4
+workers: 6
+k: 10
+clock_period: 2
+min_partition_size: 80
+max_partition_size: 5000
+shift_budget_fraction: 0.15
+methods:
+  - Frozen
+  - SHIFT-Router
+  - SHIFT-Router-RecallOnline
+  - SHIFT-Router-RecallOnlineP3
+  - SHIFT-Router-RecallOnlineP3-88
+benchmarks:
+  - {name: heldout-sift-S3, dataset: sift, scenario: S3, seed: 48, windows: 12, initial_size: 650000, inserts_per_window: 10000, online_per_window: 600, eval_queries: 300, hotspot_fraction: 0.95, drift_start: 6, eval_pool: test, nlist: 512, nprobes: [8, 9, 10, 11, 12, 16], target_recall: 0.90, calibration_queries: 300}
+  - {name: heldout-sift-S5, dataset: sift, scenario: S5, seed: 48, windows: 12, initial_size: 650000, inserts_per_window: 10000, online_per_window: 600, eval_queries: 300, hotspot_fraction: 0.95, drift_start: 6, eval_pool: test, nlist: 512, nprobes: [8, 9, 10, 11, 12, 16], target_recall: 0.90, calibration_queries: 300}
+  - {name: heldout-glove-S3, dataset: glove, scenario: S3, seed: 48, windows: 12, initial_size: 850000, inserts_per_window: 10000, online_per_window: 600, eval_queries: 300, hotspot_fraction: 0.95, drift_start: 6, eval_pool: test, nlist: 512, nprobes: [32, 48, 64, 80, 96, 128], target_recall: 0.90, calibration_queries: 300}
+  - {name: heldout-glove-S5, dataset: glove, scenario: S5, seed: 48, windows: 12, initial_size: 850000, inserts_per_window: 10000, online_per_window: 600, eval_queries: 300, hotspot_fraction: 0.95, drift_start: 6, eval_pool: test, nlist: 512, nprobes: [32, 48, 64, 80, 96, 128], target_recall: 0.90, calibration_queries: 300}

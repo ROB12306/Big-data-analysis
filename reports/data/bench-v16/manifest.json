@@ -1,0 +1,11 @@
+{
+  "records": 260,
+  "seed": 48,
+  "methods": [
+    "Frozen",
+    "SHIFT-Router",
+    "SHIFT-Router-RecallOnline",
+    "SHIFT-Router-RecallOnlineP3",
+    "SHIFT-Router-RecallOnlineP3-88"
+  ]
+}
