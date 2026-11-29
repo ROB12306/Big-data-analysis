@@ -78,6 +78,7 @@ def main():
         (ROOT / "shiftann/benchmarks/run.py", "code/benchmarks/run.py"),
         (ROOT / "shiftann/benchmarks/combine.py", "code/benchmarks/combine.py"),
         (ROOT / "shiftann/benchmarks/combine_router.py", "code/benchmarks/combine_router.py"),
+        (ROOT / "shiftann/benchmarks/combine_heldout.py", "code/benchmarks/combine_heldout.py"),
         (ROOT / "reports/build_benchmark_extension.py", "code/build_benchmark_extension.py"),
         (ROOT / "reports/build_router_update.py", "code/build_router_update.py"),
         (ROOT / "reports/append_extension_to_final.py", "code/append_extension_to_final.py"),
@@ -100,6 +101,7 @@ def main():
         (ROOT / "configs/benchmarks/pilot_geometric_aps_targets.yaml", "configs/pilot_geometric_aps_targets.yaml"),
         (ROOT / "configs/benchmarks/pilot_geometric_aps_995.yaml", "configs/pilot_geometric_aps_995.yaml"),
         (ROOT / "configs/benchmarks/candor_router_cap.yaml", "configs/candor_router_cap.yaml"),
+        (ROOT / "configs/benchmarks/heldout_router_seed48.yaml", "configs/heldout_router_seed48.yaml"),
         (ROOT / "patches/quake-delete-map.patch", "patches/quake-delete-map.patch"),
     ]
     for path, label in candidates:
@@ -141,6 +143,18 @@ def main():
             "bench_v10/geometric_aps_995_100.csv",
         )
     )
+    for name in (
+        "combined_windows.csv",
+        "aggregate_summary.csv",
+        "seed_summary.csv",
+        "paired_summary.csv",
+        "prediction_analysis.csv",
+        "maintenance_effect_summary.csv",
+        "manifest.json",
+    ):
+        manifest.append(add(ROOT / "reports/data/bench-v12" / name, f"bench_v12/{name}"))
+    for path in sorted((ROOT / "reports/data/bench-v12/figures").glob("*.png")):
+        manifest.append(add(path, f"figures/bench_v12/{path.name}"))
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))
     archive = shutil.make_archive(
         str(ROOT / "reports" / "SHIFT-ANN_Evidence"), "zip", root_dir=OUT

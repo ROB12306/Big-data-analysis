@@ -134,3 +134,14 @@ growth, query shift and partition imbalance. It is evaluated in
   universal latency winner. NO-GO for the claim that a Quake-style split alone
   explains Quake's performance.
 
+### Held-out seed 48
+
+The thresholds were frozen and seed 48 was used once, outside the tuning seeds:
+
+- SIFT S3: +1.45 pp recall, +7.7% p95, +11.3% CPU.
+- SIFT S5: +0.84 pp recall, -7.8% p95, +5.9% CPU.
+- GloVe S3: +1.45 pp recall, +4.7% p95, +7.5% CPU.
+- GloVe S5: +0.87 pp recall, -20.6% p95, -15.3% CPU.
+
+This passes the held-out direction check. CANDOR seed 48 was not run.
+

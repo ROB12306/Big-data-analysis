@@ -1,0 +1,10 @@
+{
+  "records": 208,
+  "seed": 48,
+  "methods": [
+    "Frozen",
+    "GrowthScan",
+    "SHIFT-Budget",
+    "SHIFT-Router"
+  ]
+}

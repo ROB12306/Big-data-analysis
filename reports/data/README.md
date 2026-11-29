@@ -63,3 +63,9 @@ Important labels:
   ablation are noise because scanned list counts and candidate counts did not
   change.
 
+## Held-out Router validation (`bench-v12/`)
+
+Seed 48 was run once with frozen Router thresholds. Recall deltas remain
+positive on all four SIFT/GloVe scenarios; SIFT S5 and GloVe S5 also improve
+p95. CANDOR seed 48 was not run.
+

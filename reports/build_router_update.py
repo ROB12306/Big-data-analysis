@@ -41,7 +41,7 @@ def add_table(doc, frame, columns):
                     run.font.size = Pt(7.5)
 
 
-def build_docx(aggregate, paired):
+def build_docx(aggregate, paired, heldout):
     doc = Document()
     section = doc.sections[0]
     section.top_margin = Inches(0.7)
@@ -155,6 +155,28 @@ def build_docx(aggregate, paired):
         "Evidence: reports/data/bench-v8/, docs/SHIFT_ROUTER_V8.md. "
         "Tests: .venv/bin/python -m pytest -q."
     )
+    doc.add_heading("4. Held-Out Seed 48", level=1)
+    doc.add_paragraph(
+        "Thresholds were frozen after seeds 45-47. Seed 48 was run once on "
+        "SIFT1M and GloVe. Every workload retained a positive recall delta."
+    )
+    add_table(
+        doc,
+        heldout,
+        [
+            "benchmark",
+            "scenario",
+            "method",
+            "recall_median",
+            "p95_median",
+            "serving_cpu_s",
+        ],
+    )
+    doc.add_paragraph(
+        "Router deltas: SIFT S3 +1.45 pp / +7.7% p95 / +11.3% CPU; SIFT S5 "
+        "+0.84 pp / -7.8% / +5.9%; GloVe S3 +1.45 pp / +4.7% / +7.5%; GloVe S5 "
+        "+0.87 pp / -20.6% / -15.3%. CANDOR seed 48 was not run."
+    )
 
     path = OUT / "SHIFT-ANN_Router_Update_Report.docx"
     doc.save(path)
@@ -233,6 +255,16 @@ def build_pptx():
             "Next: calibrate APS against validation recall, not nominal probability",
         ],
     )
+    add_slide(
+        prs,
+        "Held-Out Seed 48",
+        [
+            "SIFT S3: +1.45 pp recall, +7.7% p95",
+            "SIFT S5: +0.84 pp, -7.8% p95",
+            "GloVe S3: +1.45 pp, +4.7% p95",
+            "GloVe S5: +0.87 pp, -20.6% p95",
+        ],
+    )
     path = OUT / "SHIFT-ANN_Router_Update_Talk.pptx"
     prs.save(path)
     return path
@@ -258,7 +290,10 @@ def convert_pdf(path: Path):
 def main():
     aggregate = pd.read_csv(DATA / "aggregate_summary.csv")
     paired = pd.read_csv(DATA / "paired_summary.csv")
-    docx_path = build_docx(aggregate, paired)
+    heldout = pd.read_csv(ROOT / "reports" / "data" / "bench-v12" / "aggregate_summary.csv")
+    heldout = heldout[heldout.method.isin(["Frozen", "GrowthScan", "SHIFT-Router"])].copy()
+    heldout["calls"] = heldout.calls.fillna(0).astype(int)
+    docx_path = build_docx(aggregate, paired, heldout)
     pptx_path = build_pptx()
     convert_pdf(docx_path)
     convert_pdf(pptx_path)

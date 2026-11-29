@@ -17,6 +17,7 @@
 | `data/bench-v3/` | Three-benchmark external-baseline extension: combined windows, summaries, prediction analysis, maintenance effects and figures |
 | `data/bench-v3/figures/` | SIFT1M, GloVe and CANDOR recall/p95 curves and cost-quality plot |
 | `data/bench-v8/` | SHIFT-Router update, Quake-refinement ablation and corrected CANDOR calibration |
+| `data/bench-v12/` | Held-out seed 48 validation for SHIFT-Router |
 
 Final held-out run: `results/final-writegate2`  
 Test query pool, workload seeds 45–47, SIFT1M, exact live-set Top-10.

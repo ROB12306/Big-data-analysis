@@ -195,6 +195,24 @@ selected = min(eligible, key=lambda row: row["nprobe"])
 CANDOR was rerun in one worker with nprobe 16. The new table is the one used in
 this document (`results/bench-v9/candor`, `reports/data/bench-v8`).
 
+## Held-Out Seed 48 Validation
+
+Seeds 45-47 were used to derive the routing thresholds. Seed 48 was then run
+once on SIFT1M and GloVe S3/S5 with frozen thresholds. The gain did not
+disappear.
+
+| Workload | Frozen recall / p95 / CPU | Router recall / p95 / CPU | Recall delta | p95 delta | CPU delta |
+|---|---:|---:|---:|---:|---:|
+| SIFT S3 | 0.8952 / 3.935 / 101.77 | 0.9098 / 4.238 / 113.26 | +1.45 pp | +7.7% | +11.3% |
+| SIFT S5 | 0.8942 / 3.769 / 96.22 | 0.9026 / 3.476 / 101.90 | +0.84 pp | -7.8% | +5.9% |
+| GloVe S3 | 0.8297 / 12.296 / 308.16 | 0.8442 / 12.873 / 331.16 | +1.45 pp | +4.7% | +7.5% |
+| GloVe S5 | 0.8294 / 11.284 / 286.12 | 0.8381 / 8.955 / 242.43 | +0.87 pp | -20.6% | -15.3% |
+
+This is stronger evidence than the three training seeds alone: every held-out
+workload keeps a positive recall delta, and the stable-live-set workloads also
+keep the p95 reduction. CANDOR seed 48 was not run, so no held-out claim is made
+there.
+
 ## Research Insights
 
 1. Quake's latency advantage is a system effect, not a split primitive. The
