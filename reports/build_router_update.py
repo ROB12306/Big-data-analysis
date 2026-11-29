@@ -1,0 +1,255 @@
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+import pandas as pd
+from docx import Document
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.shared import Inches, Pt
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.util import Inches as PInches
+from pptx.util import Pt as PPt
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "reports" / "data" / "bench-v8"
+OUT = ROOT / "reports"
+INK = RGBColor(0x22, 0x2A, 0x35)
+GREY = RGBColor(0x5D, 0x69, 0x78)
+
+
+def add_table(doc, frame, columns):
+    table = doc.add_table(rows=1, cols=len(columns))
+    table.style = "Light Grid Accent 1"
+    for index, column in enumerate(columns):
+        table.rows[0].cells[index].text = column
+        for paragraph in table.rows[0].cells[index].paragraphs:
+            for run in paragraph.runs:
+                run.bold = True
+                run.font.size = Pt(7.5)
+    for _, row in frame.iterrows():
+        cells = table.add_row().cells
+        for index, column in enumerate(columns):
+            value = row[column]
+            if isinstance(value, float):
+                value = f"{value:.4f}"
+            cells[index].text = str(value)
+            for paragraph in cells[index].paragraphs:
+                for run in paragraph.runs:
+                    run.font.size = Pt(7.5)
+
+
+def build_docx(aggregate, paired):
+    doc = Document()
+    section = doc.sections[0]
+    section.top_margin = Inches(0.7)
+    section.bottom_margin = Inches(0.7)
+    section.left_margin = Inches(0.75)
+    section.right_margin = Inches(0.75)
+    styles = doc.styles
+    styles["Normal"].font.name = "Times New Roman"
+    styles["Normal"].font.size = Pt(10)
+    for name in ("Title", "Heading 1"):
+        styles[name].font.name = "Times New Roman"
+
+    title = doc.add_heading("SHIFT-Router: What Quake Actually Contributes", level=0)
+    title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    subtitle = doc.add_paragraph(
+        "A benchmark-driven update to the SHIFT-ANN streaming IVF study"
+    )
+    subtitle.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    subtitle.runs[0].bold = True
+    subtitle.runs[0].font.size = Pt(12)
+    doc.add_paragraph("SHIFT-ANN · DS4083 Big Data Analytics · 30 November 2026")
+
+    doc.add_heading("1. Quake Diagnosis", level=1)
+    doc.add_paragraph(
+        "Quake's primary paper separates access-aware cost maintenance, "
+        "neighborhood refinement, Adaptive Partition Scanning (APS), "
+        "multi-level partitioning and multi-query execution. Its maintenance "
+        "ablation reports 90.5% recall / 86.3 s search for full Quake, 88.1% / "
+        "101.7 s for NoRef, 90.1% / 93.5 s for NoCost, and 66.2% recall for "
+        "NoRej. APS reaches 91.2% recall at a 90% target with nprobe 20.2 and "
+        "0.48 ms."
+    )
+    doc.add_paragraph(
+        "On our single-level IVF-Flat backend, cost-model split without APS "
+        "loses 1.1 pp recall on SIFT. Adding refinement helps GloVe S5 and "
+        "CANDOR but still loses recall on SIFT. A centroid-radius early stop, "
+        "exact or quantile, did not reduce scanned lists in 128-D SIFT. The "
+        "transferable lesson is: refinement and access cost matter, but APS "
+        "and execution design are the missing performance source."
+    )
+
+    doc.add_heading("2. SHIFT-Router", level=1)
+    doc.add_paragraph(
+        "The router uses only pre-query causal signals: top-8 write-list share, "
+        "live-set growth, prior-window query shift, partition size CV, and the "
+        "current latency ratio. It scans when writes are diffuse, repairs when "
+        "the live set is stable, scans when growth is paired with high query "
+        "shift, and performs a refined split when growth is paired with "
+        "partition imbalance."
+    )
+    columns = [
+        "benchmark",
+        "scenario",
+        "method",
+        "recall_median",
+        "p95_median",
+        "serving_cpu_s",
+        "calls",
+    ]
+    frame = aggregate[
+        aggregate.method.isin(["Frozen", "GrowthScan", "SHIFT-Budget", "SHIFT-Router"])
+    ].copy()
+    frame["calls"] = frame.calls.fillna(0).astype(int)
+    add_table(doc, frame[columns], columns)
+    doc.add_paragraph(
+        "Delta columns below are paired per-seed medians against Frozen."
+    )
+    p = paired[paired.method == "SHIFT-Router"][
+        [
+            "benchmark",
+            "scenario",
+            "recall_delta_pp",
+            "p95_delta_pct",
+            "serving_cpu_delta_pct",
+        ]
+    ]
+    add_table(
+        doc,
+        p,
+        ["benchmark", "scenario", "recall_delta_pp", "p95_delta_pct", "serving_cpu_delta_pct"],
+    )
+    doc.add_paragraph(
+        "Router gains recall on every scenario: +1.49 pp SIFT S3, +1.04 pp SIFT "
+        "S5, +1.40 pp GloVe S3, +0.61 pp GloVe S5 and +2.44 pp CANDOR. It is not "
+        "a universal latency winner: CANDOR pays 72.6% p95 and 59.7% CPU for the "
+        "recall recovery, and GloVe S3 pays 6.4% p95."
+    )
+    doc.add_heading("3. Decision", level=1)
+    doc.add_paragraph(
+        "Keep SHIFT-Router as a boundary-aware controller. Do not claim that a "
+        "Quake-style split alone explains Quake's performance. The next step is "
+        "to implement Quake's geometric APS rather than a radius bound, and to "
+        "test whether a per-query scan policy can keep the router's recall gain "
+        "without the S3/CANDOR p95 increase."
+    )
+    doc.add_paragraph(
+        "Evidence: reports/data/bench-v8/, docs/SHIFT_ROUTER_V8.md. "
+        "Tests: .venv/bin/python -m pytest -q."
+    )
+
+    path = OUT / "SHIFT-ANN_Router_Update_Report.docx"
+    doc.save(path)
+    return path
+
+
+def add_slide(prs, title, bullets, subtitle=None):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    box = slide.shapes.add_textbox(PInches(0.65), PInches(0.35), PInches(12), PInches(1.0))
+    paragraph = box.text_frame.paragraphs[0]
+    run = paragraph.add_run()
+    run.text = title
+    run.font.size = PPt(28)
+    run.font.bold = True
+    run.font.color.rgb = INK
+    if subtitle:
+        paragraph = box.text_frame.add_paragraph()
+        run = paragraph.add_run()
+        run.text = subtitle
+        run.font.size = PPt(14)
+        run.font.color.rgb = GREY
+    body = slide.shapes.add_textbox(PInches(0.85), PInches(1.60), PInches(11.5), PInches(5.2))
+    frame = body.text_frame
+    frame.word_wrap = True
+    for index, text in enumerate(bullets):
+        paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
+        run = paragraph.add_run()
+        run.text = f"• {text}"
+        run.font.size = PPt(18)
+        run.font.color.rgb = INK
+        paragraph.space_after = PPt(8)
+    return slide
+
+
+def build_pptx():
+    prs = Presentation()
+    prs.slide_width = PInches(13.333)
+    prs.slide_height = PInches(7.5)
+    add_slide(
+        prs,
+        "SHIFT-Router",
+        [
+            "Quake diagnosis: cost split + refinement, but APS and execution design are missing",
+            "Three-way controller: scan, local repair, refined split",
+            "Benchmarks: SIFT1M, GloVe-1.2M, CANDOR-compatible SIFT",
+        ],
+    )
+    add_slide(
+        prs,
+        "Quake Is a System Effect",
+        [
+            "Paper Table 7: full 90.5% / 86.3s; NoRef 88.1% / 101.7s; NoRej 66.2%",
+            "Cost split alone loses 1.1 pp recall on SIFT",
+            "Refinement helps GloVe S5 and CANDOR but not SIFT",
+            "Centroid-radius early stop scanned the same 9.15 lists; APS is still missing",
+        ],
+    )
+    add_slide(
+        prs,
+        "Router Results vs Frozen",
+        [
+            "SIFT S3 +1.49 pp recall, +11.6% p95, +10.6% CPU (scan-only)",
+            "SIFT S5 +1.04 pp recall, +5.7% p95, +12.1% CPU (local repair)",
+            "GloVe S3 +1.40 pp recall, +6.4% p95, +6.9% CPU (refined split)",
+            "GloVe S5 +0.61 pp recall, +0.9% p95, +0.3% CPU (local repair)",
+            "CANDOR +2.44 pp recall, +72.6% p95, +59.7% CPU (scan-only)",
+        ],
+    )
+    add_slide(
+        prs,
+        "Decision",
+        [
+            "Keep Router as boundary-aware controller, not a universal p95 winner",
+            "Next: implement Quake geometric APS, not radius pruning",
+            "Next: choose scan width to hold the target recall under drift",
+        ],
+    )
+    path = OUT / "SHIFT-ANN_Router_Update_Talk.pptx"
+    prs.save(path)
+    return path
+
+
+def convert_pdf(path: Path):
+    subprocess.run(
+        [
+            "libreoffice",
+            "--headless",
+            "--convert-to",
+            "pdf",
+            "--outdir",
+            str(path.parent),
+            str(path),
+        ],
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+
+
+def main():
+    aggregate = pd.read_csv(DATA / "aggregate_summary.csv")
+    paired = pd.read_csv(DATA / "paired_summary.csv")
+    docx_path = build_docx(aggregate, paired)
+    pptx_path = build_pptx()
+    convert_pdf(docx_path)
+    convert_pdf(pptx_path)
+    print(docx_path)
+    print(pptx_path)
+
+
+if __name__ == "__main__":
+    main()

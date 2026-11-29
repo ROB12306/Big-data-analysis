@@ -12,11 +12,14 @@ class MethodDecision:
     maintain: bool
     reason: str
     nprobe_multiplier: float = 1.0
+    adaptive_prune: bool = False
 
 
 class MaintenanceMethod:
     name = "base"
     requires_monitoring = False
+    adaptive_prune = False
+    prune_quantile = 1.0
 
     def reset(self) -> None:
         pass
@@ -149,6 +152,20 @@ class QuakeCost(MaintenanceMethod):
         return backend.quake_cost_maintenance()
 
 
+class QuakeRefine(MaintenanceMethod):
+    """Quake cost-model split with the paper's neighborhood refinement."""
+
+    name = "Quake-Refine"
+    requires_monitoring = True
+
+    def decide(self, backend, state, *, window, updates, **kwargs):
+        due = window > 0 and updates > 0
+        return MethodDecision(due, "refined_cost_split" if due else "not_due")
+
+    def maintain(self, backend, state):
+        return backend.quake_refined_split(max_actions=1, neighbors=8)
+
+
 class GrowthScan(MaintenanceMethod):
     """No-maintenance control that preserves the original scan fraction."""
 
@@ -169,6 +186,31 @@ class GrowthScan(MaintenanceMethod):
 
     def maintain(self, backend, state):
         raise RuntimeError("GrowthScan never maintains")
+
+
+class GrowthScanAPS(GrowthScan):
+    """Growth-scaled scan with exact centroid-radius early termination."""
+
+    name = "GrowthScan-APS"
+    adaptive_prune = True
+
+
+class GrowthScanAPS50(GrowthScan):
+    name = "GrowthScan-APS50"
+    adaptive_prune = True
+    prune_quantile = 0.50
+
+
+class GrowthScanAPS75(GrowthScan):
+    name = "GrowthScan-APS75"
+    adaptive_prune = True
+    prune_quantile = 0.75
+
+
+class GrowthScanAPS90(GrowthScan):
+    name = "GrowthScan-APS90"
+    adaptive_prune = True
+    prune_quantile = 0.90
 
 
 class ShiftPolicy(MaintenanceMethod):
@@ -335,6 +377,234 @@ class ShiftArbitrate(ShiftPolicy):
         )
 
 
+class ShiftSplit(ShiftPolicy):
+    """Growth-aware scan plus Quake-refined hot-list splits under a budget."""
+
+    name = "SHIFT-Split"
+
+    def decide(
+        self,
+        backend,
+        state,
+        *,
+        window,
+        updates,
+        updates_since,
+        last_p95_ms,
+        reference_p95_ms,
+        initial_live_size,
+        **kwargs,
+    ):
+        if window == 0:
+            return MethodDecision(False, "initial")
+        growth = state.live_size / max(initial_live_size, 1)
+        scan_multiplier = min(1.8, max(1.0, growth))
+        coverage_floor = max(0.10, 8.0 / max(state.nlist, 1))
+        structural = (
+            state.size_cv >= 0.40
+            or state.size_max_ratio >= 3.0
+            or state.residual_ratio >= 1.12
+        )
+        latency_due = (
+            last_p95_ms is not None
+            and reference_p95_ms > 0
+            and last_p95_ms / reference_p95_ms >= 1.04
+        )
+        if (
+            (updates > 0 or updates_since > 0)
+            and state.update_topk_share >= coverage_floor
+            and (structural or latency_due)
+            and self.budget_s > 0
+        ):
+            return MethodDecision(
+                True, "budgeted_refined_split", nprobe_multiplier=scan_multiplier
+            )
+        return MethodDecision(
+            False, "scan_only", nprobe_multiplier=scan_multiplier
+        )
+
+    def maintain(self, backend, state):
+        before_budget = self.budget_s
+        result = backend.quake_refined_split(max_actions=1, neighbors=8)
+        if result.vectors_moved > 0:
+            observed = result.cpu_s / result.vectors_moved
+            self.cost_per_vector = 0.7 * self.cost_per_vector + 0.3 * observed
+        if self.budget_fraction is not None:
+            self.budget_s = max(0.0, before_budget - result.cpu_s)
+        return result
+
+
+class ShiftHybrid(ShiftPolicy):
+    """Two-action controller: scan on growth, repair on concentrated churn."""
+
+    name = "SHIFT-Hybrid"
+
+    def __init__(self, **kwargs):
+        super().__init__(budget_fraction=0.15, initial_budget_s=1.0, **kwargs)
+        self.last_action = "scan"
+
+    def reset(self):
+        super().reset()
+        self.last_action = "scan"
+
+    def decide(
+        self,
+        backend,
+        state,
+        *,
+        window,
+        updates,
+        updates_since,
+        last_p95_ms,
+        reference_p95_ms,
+        initial_live_size,
+        **kwargs,
+    ):
+        if window == 0:
+            self.last_action = "scan"
+            return MethodDecision(False, "initial")
+        growth = state.live_size / max(initial_live_size, 1)
+        scan_multiplier = min(1.8, max(1.0, growth))
+        coverage_floor = max(0.10, 8.0 / max(state.nlist, 1))
+        structural = (
+            state.size_cv >= 0.40
+            or state.size_max_ratio >= 3.0
+            or state.residual_ratio >= 1.12
+        )
+        latency_due = (
+            last_p95_ms is not None
+            and reference_p95_ms > 0
+            and last_p95_ms / reference_p95_ms >= 1.04
+        )
+        concentrated = state.update_topk_share >= coverage_floor
+        can_write = updates > 0 or updates_since > 0
+        if not (can_write and concentrated and (structural or latency_due)):
+            self.last_action = "scan"
+            return MethodDecision(
+                False, "diffuse_or_stable_scan", nprobe_multiplier=scan_multiplier
+            )
+        if self.budget_s <= 0:
+            self.last_action = "scan"
+            return MethodDecision(
+                False, "budget_empty_scan", nprobe_multiplier=scan_multiplier
+            )
+        if growth > 1.03 and (latency_due or state.size_max_ratio >= 3.0):
+            self.last_action = "split"
+            return MethodDecision(
+                True, "growth_refined_split", nprobe_multiplier=scan_multiplier
+            )
+        self.last_action = "repair"
+        return MethodDecision(
+            True, "concentrated_local_repair", nprobe_multiplier=scan_multiplier
+        )
+
+    def maintain(self, backend, state):
+        before_budget = self.budget_s
+        if self.last_action == "split":
+            result = backend.quake_refined_split(max_actions=1, neighbors=8)
+        else:
+            result = backend.shift_repair(max_actions=2, neighbors=4)
+        if result.vectors_moved > 0:
+            observed = result.cpu_s / result.vectors_moved
+            self.cost_per_vector = 0.7 * self.cost_per_vector + 0.3 * observed
+        if self.budget_fraction is not None:
+            self.budget_s = max(0.0, before_budget - result.cpu_s)
+        return result
+
+
+class ShiftBudgetAPS(ShiftPolicy):
+    name = "SHIFT-Budget-APS"
+    adaptive_prune = True
+
+    def __init__(self, **kwargs):
+        super().__init__(
+            budget_fraction=kwargs.pop("budget_fraction", 0.15),
+            initial_budget_s=kwargs.pop("initial_budget_s", 2.0),
+            **kwargs,
+        )
+
+
+class ShiftHybridAPS(ShiftHybrid):
+    name = "SHIFT-Hybrid-APS"
+    adaptive_prune = True
+
+
+class ShiftRouter(ShiftHybrid):
+    """Three-way controller: scan, refined split, or local repair.
+
+    The routing rule is derived from the three-benchmark diagnosis:
+    - diffuse writes -> scan only;
+    - stable live size -> local repair;
+    - growing live size with high query drift -> scan;
+    - growing live size with moderate drift and high partition imbalance ->
+      refined split.
+    These are causal signals available before the current query batch.
+    """
+
+    name = "SHIFT-Router"
+
+    def decide(
+        self,
+        backend,
+        state,
+        *,
+        window,
+        updates,
+        updates_since,
+        last_p95_ms,
+        reference_p95_ms,
+        initial_live_size,
+        **kwargs,
+    ):
+        if window == 0:
+            self.last_action = "scan"
+            return MethodDecision(False, "initial")
+        growth = state.live_size / max(initial_live_size, 1)
+        scan_multiplier = min(1.8, max(1.0, growth))
+        coverage_floor = max(0.10, 8.0 / max(state.nlist, 1))
+        structural = (
+            state.size_cv >= 0.35
+            or state.size_max_ratio >= 2.8
+            or state.residual_ratio >= 1.10
+            or state.centroid_drift_p95 >= 0.18
+        )
+        latency_due = (
+            last_p95_ms is not None
+            and reference_p95_ms > 0
+            and last_p95_ms / reference_p95_ms >= 1.04
+        )
+        can_write = updates > 0 or updates_since > 0
+        if (
+            not can_write
+            or state.update_topk_share < coverage_floor
+            or not (structural or latency_due)
+            or self.budget_s <= 0
+        ):
+            self.last_action = "scan"
+            return MethodDecision(
+                False, "router_scan", nprobe_multiplier=scan_multiplier
+            )
+        if growth <= 1.03:
+            self.last_action = "repair"
+            return MethodDecision(
+                True, "router_stable_repair", nprobe_multiplier=scan_multiplier
+            )
+        if state.query_shift >= 0.30:
+            self.last_action = "scan"
+            return MethodDecision(
+                False, "router_high_query_shift_scan", nprobe_multiplier=scan_multiplier
+            )
+        if state.size_cv >= 0.32:
+            self.last_action = "split"
+            return MethodDecision(
+                True, "router_growth_split", nprobe_multiplier=scan_multiplier
+            )
+        self.last_action = "scan"
+        return MethodDecision(
+            False, "router_balanced_growth_scan", nprobe_multiplier=scan_multiplier
+        )
+
+
 def build_methods(
     names: list[str],
     *,
@@ -353,7 +623,12 @@ def build_methods(
         ),
         "Ada-IVF": AdaIvf(),
         "Quake-Cost": QuakeCost(),
+        "Quake-Refine": QuakeRefine(),
         "GrowthScan": GrowthScan(),
+        "GrowthScan-APS": GrowthScanAPS(),
+        "GrowthScan-APS50": GrowthScanAPS50(),
+        "GrowthScan-APS75": GrowthScanAPS75(),
+        "GrowthScan-APS90": GrowthScanAPS90(),
         "SHIFT": ShiftPolicy(write_threshold=10_000, period=1),
         "SHIFT-Budget": ShiftPolicy(
             write_threshold=10_000,
@@ -362,6 +637,20 @@ def build_methods(
             initial_budget_s=2.0,
         ),
         "SHIFT-Arbitrate": ShiftArbitrate(write_threshold=10_000, period=1),
+        "SHIFT-Split": ShiftSplit(
+            write_threshold=10_000,
+            period=1,
+            budget_fraction=shift_budget_fraction,
+            initial_budget_s=1.0,
+        ),
+        "SHIFT-Hybrid": ShiftHybrid(write_threshold=10_000, period=1),
+        "SHIFT-Budget-APS": ShiftBudgetAPS(
+            write_threshold=10_000,
+            period=1,
+            budget_fraction=shift_budget_fraction,
+        ),
+        "SHIFT-Hybrid-APS": ShiftHybridAPS(write_threshold=10_000, period=1),
+        "SHIFT-Router": ShiftRouter(write_threshold=10_000, period=1),
     }
     missing = [name for name in names if name not in available]
     if missing:

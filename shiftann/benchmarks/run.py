@@ -135,6 +135,7 @@ class WindowRecord:
     online_cpu_s: float
     eval_cpu_s: float
     maintenance_budget_s: float
+    adaptive_prune: bool
     update_wall_ms: float
     maintenance_wall_ms: float
     online_mean_ms: float
@@ -185,6 +186,7 @@ def _run_method(
     build_cpu, _, build_wall_ms = _measure(
         lambda: backend.build(initial_vectors, initial_ids)
     )
+    backend.set_prune_quantile(float(getattr(method, "prune_quantile", 1.0)))
     method.reset()
 
     reference_p95: float | None = None
@@ -230,6 +232,9 @@ def _run_method(
             reference_p95_ms=reference_p95 or 0.0,
             budget_s=getattr(method, "budget_s", 0.0),
             initial_live_size=initial_live_size,
+        )
+        use_adaptive_prune = bool(
+            decision.adaptive_prune or getattr(method, "adaptive_prune", False)
         )
         maintenance_cpu = maintenance_wall = 0.0
         action = "none"
@@ -277,6 +282,7 @@ def _run_method(
                     online_queries,
                     effective_probe,
                     k=config.k,
+                    adaptive_prune=use_adaptive_prune,
                 )
             )
             online_mean = float(np.mean(online.latency_ms))
@@ -307,6 +313,7 @@ def _run_method(
                 eval_queries,
                 eval_probe,
                 k=config.k,
+                adaptive_prune=use_adaptive_prune,
             )
         )
         recall = recall_at_k(eval_result.ids, truth[event.window])
@@ -362,6 +369,7 @@ def _run_method(
                 online_cpu_s=float(online_cpu),
                 eval_cpu_s=float(eval_cpu),
                 maintenance_budget_s=float(getattr(method, "budget_s", 0.0)),
+                adaptive_prune=use_adaptive_prune,
                 update_wall_ms=float(update_wall_ms),
                 maintenance_wall_ms=float(maintenance_wall),
                 online_mean_ms=float(online_mean),
@@ -444,7 +452,10 @@ def _calibrate(
         )
     eligible = [row for row in trials if row["recall"] >= spec.target_recall]
     selected = (
-        min(eligible, key=lambda row: (row["p95_ms"], row["nprobe"]))
+        # The protocol selects the smallest scan width that reaches the target.
+        # Choosing the lowest measured p95 is vulnerable to timing noise and
+        # made the CANDOR calibration pick a larger nprobe on one run.
+        min(eligible, key=lambda row: row["nprobe"])
         if eligible
         else max(trials, key=lambda row: row["recall"])
     )

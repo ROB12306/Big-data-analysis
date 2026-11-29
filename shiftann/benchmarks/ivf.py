@@ -96,6 +96,9 @@ class DynamicIVF:
         self.counts = np.zeros(self.max_nlist, dtype=np.int64)
         self.sums = np.zeros((self.max_nlist, self.dim), dtype=np.float64)
         self.residual_sums = np.zeros(self.max_nlist, dtype=np.float64)
+        self.max_radius = np.zeros(self.max_nlist, dtype=np.float32)
+        self.prune_radius = np.zeros(self.max_nlist, dtype=np.float32)
+        self.prune_quantile = 1.0
         self.query_hits_window = np.zeros(self.max_nlist, dtype=np.int64)
         self.query_hits_prev = np.zeros(self.max_nlist, dtype=np.int64)
         self.update_hits_window = np.zeros(self.max_nlist, dtype=np.int64)
@@ -236,6 +239,8 @@ class DynamicIVF:
         self.counts[:] = 0
         self.sums[:] = 0.0
         self.residual_sums[:] = 0.0
+        self.max_radius[:] = 0.0
+        self.prune_radius[:] = 0.0
         self.query_hits_window[:] = 0
         self.query_hits_prev[:] = 0
         self.update_hits_window[:] = 0
@@ -253,6 +258,7 @@ class DynamicIVF:
             self.sums[list_id] += vectors[row]
             self.residual_sums[list_id] += float(dist[row])
         self._refresh_centroid_norms()
+        self._refresh_all_radii()
         self.reference_centroids = self.centroids[:k].copy()
         self.reference_residual = float(
             np.average(dist, weights=np.ones_like(dist))
@@ -266,6 +272,30 @@ class DynamicIVF:
 
     def _refresh_centroid_norms(self) -> None:
         self.centroid_norm[:] = np.einsum("ij,ij->i", self.centroids, self.centroids)
+
+    def _refresh_list_radius(self, list_id: int) -> None:
+        positions = self.lists[list_id]
+        if len(positions):
+            positions = positions[self.alive[positions]]
+        if len(positions) == 0:
+            self.max_radius[list_id] = 0.0
+            self.prune_radius[list_id] = 0.0
+            return
+        residuals = self.residuals[positions]
+        self.max_radius[list_id] = float(np.sqrt(np.max(residuals)))
+        self.prune_radius[list_id] = float(
+            np.sqrt(np.quantile(residuals, self.prune_quantile))
+        )
+
+    def _refresh_all_radii(self) -> None:
+        self.max_radius[:] = 0.0
+        self.prune_radius[:] = 0.0
+        for list_id in self._active_ids():
+            self._refresh_list_radius(int(list_id))
+
+    def set_prune_quantile(self, quantile: float) -> None:
+        self.prune_quantile = float(min(1.0, max(0.0, quantile)))
+        self._refresh_all_radii()
 
     def reset_update_stats(self) -> None:
         self.update_hits_window[:] = 0
@@ -301,6 +331,12 @@ class DynamicIVF:
             self.counts[list_id] += 1
             self.sums[list_id] += vectors[row - positions[0]]
             self.residual_sums[list_id] += float(distance)
+            self.max_radius[list_id] = max(
+                self.max_radius[list_id], float(np.sqrt(distance))
+            )
+            self.prune_radius[list_id] = max(
+                self.prune_radius[list_id], float(np.sqrt(distance))
+            )
             self.pos_by_id[int(self.ids[row])] = int(row)
         self.n += len(vectors)
         self.live_count += len(vectors)
@@ -337,6 +373,7 @@ class DynamicIVF:
         *,
         k: int = 10,
         warmup: int = 3,
+        adaptive_prune: bool = False,
     ) -> QueryResult:
         queries = np.ascontiguousarray(queries, dtype=np.float32)
         active_ids = self._active_ids()
@@ -361,12 +398,33 @@ class DynamicIVF:
                 selected_active = np.arange(len(active_ids))
             else:
                 selected_active = np.argpartition(centroid_distance, nprobe - 1)[:nprobe]
+            selected_active = selected_active[
+                np.argsort(centroid_distance[selected_active], kind="stable")
+            ]
             selected_lists = active_ids[selected_active]
             best_pos = np.empty(k, dtype=np.int64)
             best_dist = np.full(k, np.inf, dtype=np.float32)
             filled = 0
             n_candidates = 0
-            for list_id in selected_lists:
+            scan_count = 0
+            scanned_list_ids: list[int] = []
+            for list_index, list_id in enumerate(selected_lists):
+                if (
+                    adaptive_prune
+                    and filled >= k
+                    and list_index + 1 < len(selected_lists)
+                ):
+                    next_active = int(selected_active[list_index + 1])
+                    next_list = int(active_ids[next_active])
+                    centroid_lower = max(
+                        0.0,
+                        float(np.sqrt(max(centroid_distance[next_active], 0.0)))
+                        - float(self.prune_radius[next_list]),
+                    )
+                    if centroid_lower * centroid_lower > float(best_dist[k - 1]) * 1.000001:
+                        break
+                scan_count += 1
+                scanned_list_ids.append(int(list_id))
                 positions = self.lists[int(list_id)]
                 if len(positions) == 0:
                     continue
@@ -396,9 +454,9 @@ class DynamicIVF:
             ids_out[row, :filled] = self.ids[selected_positions]
             dist_out[row, :filled] = np.maximum(0.0, best_dist[:filled][order])
             latency[row] = (perf_counter_ns() - start) / 1e6
-            scanned[row] = len(selected_lists)
+            scanned[row] = scan_count
             candidates[row] = n_candidates
-            self.query_hits_window[selected_lists] += 1
+            self.query_hits_window[scanned_list_ids] += 1
 
         if warmup > 0 and len(latency) <= 1:
             pass
@@ -630,6 +688,8 @@ class DynamicIVF:
             self.residual_sums[list_id] += float(distance)
             self.residuals[row] = distance
         self._refresh_centroid_norms()
+        for list_id in range(self.max_nlist):
+            self._refresh_list_radius(list_id)
         return len(new_ids), len(positions), len(trained)
 
     def _neighbor_lists(self, list_ids: list[int], count: int) -> list[int]:
@@ -721,6 +781,8 @@ class DynamicIVF:
             self.residual_sums[list_id] += float(distance)
             self.residuals[row] = distance
         self._refresh_centroid_norms()
+        for list_id in range(self.max_nlist):
+            self._refresh_list_radius(list_id)
         cpu = (process_time_ns() - start_cpu) / 1e9
         wall = (perf_counter_ns() - start_wall) / 1e6
         return MaintenanceResult(
@@ -1008,9 +1070,9 @@ class DynamicIVF:
                 if size <= split_ratio * median:
                     continue
                 parent = access[row] * scan[row]
-                child = 2.0 * (alpha * access[row]) * (
-                    scan[row] / 2.0 + 2.0 * np.sqrt(max(size / 2.0, 1.0))
-                )
+                child_size = max(size / 2.0, 1.0)
+                child_scan = child_size + 2.0 * np.sqrt(child_size)
+                child = 2.0 * (alpha * access[row]) * child_scan
                 if parent - child > tau:
                     chosen = list_id
                     break
@@ -1039,6 +1101,104 @@ class DynamicIVF:
             vectors_moved=moved,
             clusters_created=changed,
             clusters_removed=0,
+        )
+
+    def quake_refined_split(
+        self,
+        *,
+        max_actions: int = 1,
+        neighbors: int = 8,
+        split_ratio: float = 1.20,
+        tau: float = 250e-6,
+        alpha: float = 0.9,
+        max_nlist_ratio: float = 1.30,
+        iters: int = 8,
+    ) -> MaintenanceResult:
+        """Quake-style split followed by neighborhood refinement.
+
+        The earlier `quake_cost_maintenance` split only the hot list. Quake's
+        paper (Section 4.2.1) explicitly re-clusters the split partitions and
+        their nearby centroids; its ablation shows that removing refinement
+        lowers recall and increases total search time. This method implements
+        that missing part on the common IVF backend.
+        """
+        start = process_time_ns()
+        before = len(self._active_ids())
+        changed = moved = created = merged = 0
+        for _ in range(max_actions):
+            active = self._active_ids()
+            sizes = self.counts[active].astype(np.float64)
+            if len(active) < 4:
+                break
+            hits = self.query_hits_prev[active].astype(np.float64)
+            access = hits / max(hits.sum(), 1.0)
+            median = max(float(np.median(sizes[sizes > 0])), 1.0)
+            scan = sizes + 2.0 * np.sqrt(sizes)
+            cost = access * scan
+            order = np.argsort(-cost, kind="stable")
+            chosen: int | None = None
+            for row in order:
+                if sizes[row] <= split_ratio * median:
+                    continue
+                parent = access[row] * scan[row]
+                child_size = max(sizes[row] / 2.0, 1.0)
+                child_scan = child_size + 2.0 * np.sqrt(child_size)
+                child = 2.0 * (alpha * access[row]) * child_scan
+                if parent - child > tau:
+                    chosen = int(active[row])
+                    break
+            if chosen is None:
+                break
+            if len(active) >= int(round(self.base_nlist * max_nlist_ratio)):
+                break
+            group = [chosen] + self._neighbor_lists([chosen], neighbors)
+            group = sorted(set(group))
+            parents = self.centroids[group]
+            result = self.local_reindex(
+                group,
+                k_new=len(group) + 1,
+                iters=iters,
+            )
+            if result.vectors_moved == 0:
+                break
+            changed += 1
+            moved += result.vectors_moved
+            created += 1
+
+            # Keep K bounded by merging a tiny, cold list when the index has
+            # grown too far. Quake pairs this with a cost-delta test; here we
+            # use a conservative size/access guard to avoid touching healthy
+            # lists.
+            if len(self._active_ids()) > int(round(self.base_nlist * 1.15)):
+                fresh_active = self._active_ids()
+                fresh_sizes = self.counts[fresh_active]
+                fresh_hits = self.query_hits_prev[fresh_active]
+                candidates = np.flatnonzero(
+                    (fresh_sizes > 0)
+                    & (fresh_sizes < max(10, int(np.median(fresh_sizes[fresh_sizes > 0]) * 0.25)))
+                )
+                if len(candidates):
+                    victim = int(fresh_active[candidates[0]])
+                    target = self._neighbor_lists([victim], 1)
+                    if target:
+                        merged_result = self.local_reindex(
+                            [victim, target[0]],
+                            k_new=1,
+                            iters=iters,
+                        )
+                        moved += merged_result.vectors_moved
+                        merged += 1
+        after = len(self._active_ids())
+        return MaintenanceResult(
+            action="quake_refined_split",
+            cpu_s=(process_time_ns() - start) / 1e9,
+            wall_ms=0.0,
+            lists_before=before,
+            lists_after=after,
+            lists_modified=changed * max(2, neighbors + 1) + merged * 2,
+            vectors_moved=moved,
+            clusters_created=created,
+            clusters_removed=merged,
         )
 
     def shift_repair(

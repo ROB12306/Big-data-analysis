@@ -1,0 +1,17 @@
+{
+  "records": 1670,
+  "methods": [
+    "Ada-IVF",
+    "DeDrift",
+    "Frozen",
+    "GrowthScan",
+    "PeriodicFull",
+    "PeriodicLocal",
+    "Quake-Cost",
+    "Quake-Refine",
+    "SHIFT-Budget",
+    "SHIFT-Router",
+    "SPFresh-LIRE"
+  ],
+  "workloads": 13
+}

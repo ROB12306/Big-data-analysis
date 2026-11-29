@@ -52,3 +52,14 @@ Important labels:
   common IVF-Flat backend.
 - CANDOR is a CANDOR-compatible protocol, not the official PyCANDY/C++ harness.
 
+## Router update (`bench-v8/`)
+
+- Adds `SHIFT-Router`, which chooses scan-only, local repair, or refined split
+  from write concentration, live-set growth, query shift and partition
+  imbalance.
+- Includes the Quake-refinement baseline and a corrected CANDOR calibration
+  (nprobe=16, smallest value reaching the target).
+- Records the negative radius-pruning experiment. The p95 differences in that
+  ablation are noise because scanned list counts and candidate counts did not
+  change.
+

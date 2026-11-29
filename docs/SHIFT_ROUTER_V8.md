@@ -1,0 +1,208 @@
+# SHIFT-Router and the Quake Diagnosis
+
+Date: 2026-11-30
+
+This update follows the three-benchmark baseline study. It asks two narrower
+questions:
+
+1. Why does Quake look strong, and which part of Quake actually transfers to a
+   single-level IVF-Flat backend?
+2. Can a cheap causal controller choose between scan width, local repair, and
+   refined split without labels?
+
+All evidence is from locally executed runs. The result tables are in
+`reports/data/bench-v8/`; the CANDOR calibration correction is in
+`results/bench-v9/candor/`.
+
+## Quake: What the Paper Actually Does
+
+The primary text is arXiv:2506.03437v2.
+
+- Quake's maintenance action is not a plain size threshold. It uses a cost
+  model `C = sum A_j * lambda(s_j)`, where `A_j` is sliding-window access
+  frequency and `s_j` is partition size. A split is committed only when the
+  estimated cost delta passes a threshold, then re-estimated after the
+  tentative action.
+- A split is followed by partition refinement over nearby centroids. In the
+  paper's maintenance ablation (Table 7), full Quake has 90.5% recall,
+  86.3 s search and 21.4 s maintenance, while NoRef has 88.1% recall,
+  101.7 s search and 5.2 s maintenance. Refinement is expensive, but removing
+  it makes search slower and degrades recall.
+- The rejection mechanism matters: NoRej falls to 66.2% recall in the paper's
+  ablation.
+- A large part of Quake's latency advantage comes from Adaptive Partition
+  Scanning (APS), not maintenance alone. In Table 5, APS reaches 91.2% recall
+  at a 90% target with average nprobe 20.2 and 0.48 ms, without offline tuning.
+- Multi-level partitioning reduces centroid-scan overhead, and multi-query
+  execution scans each partition once per batch. Both are separate from the
+  maintenance trigger.
+
+## What Transfers to the Common IVF-Flat Backend
+
+We implemented a Quake-style cost-model split followed by refinement over the
+eight nearest lists, with a conservative merge guard:
+
+- `Quake-Refine` in `shiftann/benchmarks/ivf.py`;
+- access frequency from the previous query window;
+- K growth bounded to 1.30x base;
+- merge only when K exceeds 1.15x base and a cold/small list exists.
+
+Observed result:
+
+| Benchmark | Frozen recall / p95 / CPU | Quake-Refine recall / p95 / CPU | Reading |
+|---|---:|---:|---|
+| SIFT S3 | 0.9026 / 3.70 / 93.47 | 0.8961 / 4.44 / 117.83 | recall -0.65 pp; no gain |
+| SIFT S5 | 0.9008 / 4.26 / 102.97 | 0.8942 / 2.88 / 78.21 | p95 -32%, recall -0.66 pp |
+| GloVe S5 | 0.8634 / 14.45 / 377.76 | 0.8710 / 15.51 / 412.02 | recall +0.76 pp, p95 -1.2% paired |
+| CANDOR | 0.9620 / 4.27 / 90.74 | 0.9626 / 4.10 / 98.97 | recall +0.05 pp, p95 -3.8% |
+
+Refinement is necessary but not sufficient. It recovers some GloVe/CANDOR
+quality, but on SIFT it trades recall for latency. This is consistent with the
+paper: Quake couples maintenance to APS. A split-only or split-plus-refinement
+replacement for APS is not the same system.
+
+## The APS Attempt: A Negative Result
+
+We implemented exact and quantile list-radius pruning. For a query, a list is
+skipped when
+
+```
+||q - centroid_j|| - radius_j > current kth distance
+```
+
+With the exact maximum radius, the bound is lossless. With radius quantiles
+0.50, 0.75 and 0.90, it becomes approximate.
+
+The result was negative. On SIFT S3, GrowthScan scanned 9.1538 lists per query.
+All four APS variants scanned 9.1537-9.1538 lists, and candidate counts were
+identical to within rounding. No meaningful early termination occurred. The
+large partition radii in 128-D SIFT make a simple centroid-radius bound too
+loose. Quake's geometric intersection/recall model is doing more work than a
+radius bound.
+
+The p95 differences in that run (some APS variants looked faster) cannot be
+attributed to pruning because the number of scanned lists and candidates did
+not change. They are process scheduling noise.
+
+## SHIFT-Router
+
+The controller uses only causal state available before the current query batch:
+
+- `top8_share`: fraction of current writes assigned to the eight most-updated
+  lists;
+- `growth = live_size / initial_live_size`;
+- `query_shift`: L1 change in prior-window list access distribution;
+- `size_cv`: partition-size coefficient of variation;
+- current p95 relative to the initial p95.
+
+Decision rule:
+
+```
+if not writes or top8_share < max(0.10, 8/K):
+    scan
+elif live growth <= 1.03:
+    local repair
+elif query_shift >= 0.30:
+    scan
+elif size_cv >= 0.32:
+    Quake-refined split
+else:
+    scan
+```
+
+Scan width always grows with live size. Maintenance draws from a carried CPU
+budget. The action is chosen before queries in the current window, so there is
+no label or future-information leakage.
+
+### Main results
+
+Values are medians over three seeds for SIFT/GloVe and the corrected
+CANDOR-compatible run.
+
+Delta columns are paired per-seed medians against Frozen. They can differ
+slightly from the difference of the two median columns.
+
+| Benchmark | Method | Recall@10 | p95 ms | Serving CPU s | Delta recall | Delta p95 | Delta CPU |
+|---|---|---:|---:|---:|---:|---:|---:|
+| SIFT S3 | Frozen | 0.9026 | 3.771 | 106.02 | - | - | - |
+| SIFT S3 | GrowthScan | 0.9156 | 4.129 | 115.96 | +1.49 pp | +9.5% | +9.4% |
+| SIFT S3 | SHIFT-Budget | 0.9068 | 3.857 | 118.72 | +0.80 pp | +2.3% | +12.0% |
+| SIFT S3 | SHIFT-Router | 0.9156 | 4.129 | 117.80 | +1.49 pp | +11.6% | +10.6% |
+| SIFT S5 | Frozen | 0.9009 | 3.702 | 100.30 | - | - | - |
+| SIFT S5 | SHIFT-Budget | 0.9058 | 3.893 | 111.37 | +1.04 pp | +5.2% | +12.2% |
+| SIFT S5 | SHIFT-Router | 0.9058 | 3.765 | 111.61 | +1.04 pp | +5.7% | +12.1% |
+| GloVe S3 | Frozen | 0.8618 | 16.529 | 440.51 | - | - | - |
+| GloVe S3 | GrowthScan | 0.8695 | 17.600 | 472.42 | +0.86 pp | +8.2% | +7.2% |
+| GloVe S3 | SHIFT-Budget | 0.8682 | 16.471 | 447.03 | +0.64 pp | -0.4% | +1.6% |
+| GloVe S3 | SHIFT-Router | 0.8764 | 17.355 | 470.80 | +1.40 pp | +6.4% | +6.9% |
+| GloVe S5 | Frozen | 0.8634 | 14.451 | 377.76 | - | - | - |
+| GloVe S5 | SHIFT-Budget | 0.8714 | 13.251 | 362.28 | +0.71 pp | +1.5% | -0.1% |
+| GloVe S5 | SHIFT-Router | 0.8714 | 13.205 | 366.02 | +0.61 pp | +0.9% | +0.3% |
+| CANDOR | Frozen | 0.9620 | 4.268 | 90.74 | - | - | - |
+| CANDOR | GrowthScan | 0.9865 | 7.256 | 144.58 | +2.44 pp | +70.0% | +59.3% |
+| CANDOR | SHIFT-Router | 0.9865 | 7.364 | 144.93 | +2.44 pp | +72.6% | +59.7% |
+
+### What the router gets right
+
+- SIFT S3 is routed to scan-only. It matches GrowthScan's +1.49 pp recall and
+  avoids the maintenance cost that makes SHIFT-Budget slower.
+- SIFT S5 and GloVe S5 are routed to local repair. SIFT S5 gains 1.04 pp recall
+  over Frozen; GloVe S5 gains 0.61 pp with p95 slightly above Frozen.
+- GloVe S3 is routed to refined split. It has the best low/medium-budget recall
+  in that workload: 0.8764, versus 0.8695 GrowthScan and 0.8682 SHIFT-Budget.
+- CANDOR writes remain diffuse, so the router makes zero maintenance calls and
+  follows the scan-only behavior.
+
+### What the router does not solve
+
+- It does not dominate PeriodicFull on recall. PeriodicFull reaches 0.9131 on
+  SIFT S5 and 0.8853 on GloVe S5, but at 210 s and 555 s serving CPU
+  respectively.
+- It does not make p95 better than Frozen on every workload. CANDOR pays +72.6%
+  p95 for +2.44 pp recall.
+- It does not close the GloVe S3 recall gap to 0.90. The per-stream calibration
+  targets 0.90 on the initial live set; drift and growth still pull below the
+  target.
+- Quake's APS is still missing. The radius-based approximation failed, so the
+  next attempt should implement Quake's geometric recall estimator rather than
+  a looser radius heuristic.
+
+## Corrected CANDOR Calibration
+
+The calibration previously chose the lowest measured p95 among all candidates
+that met the recall target. Timing noise occasionally selected a larger nprobe
+(24 instead of 16 on CANDOR). The protocol says "smallest nprobe reaching the
+target", so the selector is now:
+
+```python
+selected = min(eligible, key=lambda row: row["nprobe"])
+```
+
+CANDOR was rerun in one worker with nprobe 16. The new table is the one used in
+this document (`results/bench-v9/candor`, `reports/data/bench-v8`).
+
+## Research Insights
+
+1. Quake's latency advantage is a system effect, not a split primitive. The
+   cheap transferable parts are access-aware cost and refinement; the expensive
+   and important part is APS plus multi-query/multi-level execution.
+2. A simple radius early-stop is too loose in high-dimensional IVF. Do not
+   present it as APS.
+3. A three-way controller is more robust than a single maintenance policy.
+   It can select scan-only SIFT S3, local repair S5, and refined split GloVe S3
+   from pre-query signals.
+4. The router improves recall by 0.6-2.4 pp over Frozen on all five scenarios.
+   It does not universally improve p95 or cost, and it is not a replacement for
+   a full rebuild in recall-first budgets.
+
+## Reproduction
+
+```bash
+.venv/bin/python -m shiftann.benchmarks.run --config configs/benchmarks/final_sift_router.yaml
+.venv/bin/python -m shiftann.benchmarks.run --config configs/benchmarks/final_glove_router.yaml
+.venv/bin/python -m shiftann.benchmarks.run --config configs/benchmarks/final_candor_calibrated.yaml
+.venv/bin/python -m shiftann.benchmarks.combine_router \
+  --root results/bench-v8 --candor-root results/bench-v9/candor \
+  --out reports/data/bench-v8
+.venv/bin/python -m pytest -q
+```

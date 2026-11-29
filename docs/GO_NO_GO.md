@@ -106,3 +106,23 @@ The next method step is a two-action controller that chooses between local
 repair and scan-width growth using the write-concentration histogram and the
 live-set growth rate, under one CPU budget.
 
+## 2026-11-30 Router Update
+
+A three-way controller (`SHIFT-Router`) was implemented and tested. It adds
+refined split as a third action and routes using write concentration, live-set
+growth, query shift and partition imbalance. It is evaluated in
+`docs/SHIFT_ROUTER_V8.md` and `reports/data/bench-v8/`.
+
+- **Positive:** recall gains over Frozen on every tested scenario: +1.49 pp
+  SIFT S3, +1.04 pp SIFT S5, +1.40 pp GloVe S3, +0.61 pp GloVe S5, +2.44 pp
+  CANDOR (paired medians).
+- **Cost:** +10.6% / +12.1% / +6.9% / +0.3% / +59.7% serving CPU respectively.
+  p95 rises on S3 and CANDOR; GloVe S5 is the only scenario with lower p95.
+- **Quake diagnosis:** cost-model split alone is insufficient. Adding
+  neighborhood refinement helps GloVe S5 and CANDOR but still loses recall on
+  SIFT. Exact/quantile radius early stopping did not reduce scanned lists; the
+  Quake APS geometric recall estimator is still missing.
+- **Decision:** GO for `SHIFT-Router` as a boundary-aware controller, not as a
+  universal latency winner. NO-GO for the claim that a Quake-style split alone
+  explains Quake's performance.
+

@@ -1,0 +1,29 @@
+out_dir: results/bench-v8/candor
+root: data
+threads: 8
+workers: 1
+k: 10
+clock_period: 2
+min_partition_size: 40
+max_partition_size: 3000
+shift_budget_fraction: 0.15
+methods: [Frozen, GrowthScan, SHIFT-Budget, SHIFT-Router]
+benchmarks:
+  - name: final-candor-sift
+    dataset: sift
+    scenario: CANDOR
+    seed: 45
+    windows: 9
+    initial_size: 50000
+    inserts_per_window: 100000
+    online_per_window: 600
+    eval_queries: 300
+    hotspot_fraction: 0.95
+    drift_start: 1
+    eval_pool: test
+    nlist: 512
+    nprobes: [8, 12, 16, 24, 32, 48, 64]
+    target_recall: 0.90
+    calibration_queries: 300
+    candor_initial: 50000
+    candor_step: 100000

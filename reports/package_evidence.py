@@ -55,8 +55,11 @@ def main():
         (ROOT / "docs/CORRECTIONS.md", "docs/CORRECTIONS.md"),
         (ROOT / "docs/BUDGET_SWEEP.md", "docs/BUDGET_SWEEP.md"),
         (ROOT / "docs/BENCHMARK_EXTENSION.md", "docs/BENCHMARK_EXTENSION.md"),
+        (ROOT / "docs/SHIFT_ROUTER_V8.md", "docs/SHIFT_ROUTER_V8.md"),
         (ROOT / "reports/SHIFT-ANN_Benchmark_Extension_Report.pdf", "reports/benchmark_extension_report.pdf"),
         (ROOT / "reports/SHIFT-ANN_Benchmark_Extension_Talk.pdf", "reports/benchmark_extension_talk.pdf"),
+        (ROOT / "reports/SHIFT-ANN_Router_Update_Report.pdf", "reports/router_update_report.pdf"),
+        (ROOT / "reports/SHIFT-ANN_Router_Update_Talk.pdf", "reports/router_update_talk.pdf"),
         (ROOT / "reports/SHIFT-ANN_Final_Report.pdf", "reports/final_report.pdf"),
         (ROOT / "reports/SHIFT-ANN_Final_Report.docx", "reports/final_report.docx"),
         (ROOT / "reports/SHIFT-ANN_Final_Talk.pdf", "reports/final_talk.pdf"),
@@ -74,7 +77,9 @@ def main():
         (ROOT / "shiftann/benchmarks/workloads.py", "code/benchmarks/workloads.py"),
         (ROOT / "shiftann/benchmarks/run.py", "code/benchmarks/run.py"),
         (ROOT / "shiftann/benchmarks/combine.py", "code/benchmarks/combine.py"),
+        (ROOT / "shiftann/benchmarks/combine_router.py", "code/benchmarks/combine_router.py"),
         (ROOT / "reports/build_benchmark_extension.py", "code/build_benchmark_extension.py"),
+        (ROOT / "reports/build_router_update.py", "code/build_router_update.py"),
         (ROOT / "reports/append_extension_to_final.py", "code/append_extension_to_final.py"),
         (ROOT / "reports/append_extension_to_talk.py", "code/append_extension_to_talk.py"),
         (ROOT / "tests/test_benchmark_ivf.py", "code/tests/test_benchmark_ivf.py"),
@@ -86,6 +91,11 @@ def main():
         (ROOT / "configs/benchmarks/final_glove_baselines.yaml", "configs/final_glove_baselines.yaml"),
         (ROOT / "configs/benchmarks/final_candor_stable.yaml", "configs/final_candor_stable.yaml"),
         (ROOT / "configs/benchmarks/candor_baselines_stable.yaml", "configs/candor_baselines_stable.yaml"),
+        (ROOT / "configs/benchmarks/final_sift_router.yaml", "configs/final_sift_router.yaml"),
+        (ROOT / "configs/benchmarks/final_glove_router.yaml", "configs/final_glove_router.yaml"),
+        (ROOT / "configs/benchmarks/final_candor_calibrated.yaml", "configs/final_candor_calibrated.yaml"),
+        (ROOT / "configs/benchmarks/pilot_quakerefine.yaml", "configs/pilot_quakerefine.yaml"),
+        (ROOT / "configs/benchmarks/pilot_aps.yaml", "configs/pilot_aps.yaml"),
         (ROOT / "patches/quake-delete-map.patch", "patches/quake-delete-map.patch"),
     ]
     for path, label in candidates:
@@ -96,6 +106,19 @@ def main():
         manifest.append(add(path, f"figures/{path.name}"))
     for path in sorted((ROOT / "reports/data/bench-v3/figures").glob("*.png")):
         manifest.append(add(path, f"figures/bench_v3/{path.name}"))
+    for name in (
+        "combined_windows.csv",
+        "aggregate_summary.csv",
+        "seed_summary.csv",
+        "paired_summary.csv",
+        "prediction_analysis.csv",
+        "maintenance_effect_summary.csv",
+        "README.md",
+        "manifest.json",
+    ):
+        manifest.append(add(ROOT / "reports/data/bench-v8" / name, f"bench_v8/{name}"))
+    for path in sorted((ROOT / "reports/data/bench-v8/figures").glob("*.png")):
+        manifest.append(add(path, f"figures/bench_v8/{path.name}"))
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))
     archive = shutil.make_archive(
         str(ROOT / "reports" / "SHIFT-ANN_Evidence"), "zip", root_dir=OUT

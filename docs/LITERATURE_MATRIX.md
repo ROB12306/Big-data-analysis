@@ -92,3 +92,25 @@ treatment. It supports a narrower statement:
 This is a protocol/measurement gap, not a claim that the underlying components
 are novel.
 
+## Quake Transfer Notes (2026-11-30)
+
+Quake's primary paper separates four mechanisms that must not be conflated:
+
+- partition maintenance guided by `C = sum A_j * lambda(s_j)`;
+- neighborhood refinement after a split;
+- APS, which sets nprobe per query from a geometric recall estimate;
+- multi-level partitioning and multi-query batch execution.
+
+The paper's maintenance ablation (Table 7, SIFT 1M, 90% target) reports 90.5%
+recall and 86.3 s search for full Quake; NoRef reports 88.1% and 101.7 s;
+NoCost reports 90.1% and 93.5 s; NoRej collapses to 66.2% recall. Its APS table
+reports 91.2% recall at a 90% target with average nprobe 20.2 and 0.48 ms.
+
+Our single-level IVF-Flat transfer disagrees with a naive "split is the win"
+reading. Quake-Cost without APS has low p95 but loses 1.1 pp recall on SIFT.
+Adding refinement (`Quake-Refine`) helps GloVe S5 and CANDOR but still loses
+recall on SIFT. A centroid-radius early-stop, exact or quantile, did not reduce
+scanned lists in 128-D SIFT. The correct conclusion is that refinement and
+access-aware cost are necessary but insufficient without Quake's APS and
+execution design.
+

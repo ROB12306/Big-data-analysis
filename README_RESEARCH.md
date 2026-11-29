@@ -49,6 +49,8 @@ the drift boundary.
 - `docs/CORRECTIONS.md`: how the full-scale evidence changes the midterm claims.
 - `docs/BENCHMARK_EXTENSION.md`: three-benchmark external-baseline study,
   corrected S5 stream, baseline contracts, error analysis and SHIFT insights.
+- `docs/SHIFT_ROUTER_V8.md`: Quake source-level diagnosis, APS negative result,
+  and the three-way SHIFT-Router results.
 - `patches/quake-delete-map.patch`: correctness fix for the pinned Quake tree.
 
 ## Final Evidence

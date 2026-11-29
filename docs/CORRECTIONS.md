@@ -59,3 +59,13 @@ extension is a reproduced cost-model scheduler; the earlier SHIFT runs use the
 compiled official Quake library. Do not label either row as an official
 three-system comparison.
 
+## 2026-11-30: Calibration selection rule
+
+The protocol says to select the smallest nprobe that reaches the target recall.
+The implementation previously selected the lowest measured p95 among eligible
+nprobe values. Timing noise could therefore select a larger nprobe on rerun:
+CANDOR selected 24 in one run and 16 in another. The selector is now
+`min(eligible, key=nprobe)`. CANDOR was rerun from scratch with nprobe 16 in
+`results/bench-v9/candor/`. SIFT/GloVe selected the same nprobe values before
+and after the fix, so their earlier runs remain comparable.
+

@@ -3,6 +3,8 @@ from __future__ import annotations
 import numpy as np
 
 from shiftann.benchmarks.ivf import DynamicIVF
+from shiftann.benchmarks.ivf import IndexState
+from shiftann.benchmarks.methods import ShiftRouter
 from shiftann.data import recall_at_k
 
 
@@ -67,3 +69,106 @@ def test_dedrift_and_ada_keep_every_live_vector_listed_once():
     listed = np.concatenate([index.lists[int(list_id)] for list_id in active])
     assert len(np.unique(listed)) == index.live_count
     assert index.counts.sum() == index.live_count
+
+
+def test_quake_refined_split_keeps_live_set_and_reassigns_neighbors():
+    rng = np.random.default_rng(17)
+    vectors = rng.standard_normal((3000, 8), dtype=np.float32)
+    index = DynamicIVF(8, 20, 4000, seed=4, threads=1)
+    index.build(vectors[:2500], np.arange(2500))
+    index.reset_update_stats()
+    index.insert(vectors[2500:], np.arange(2500, 3000))
+    index.query(vectors[:20], 8, k=10)
+    index.query(vectors[:20], 8, k=10)
+    before = int(index.active.sum())
+    result = index.quake_refined_split(
+        max_actions=1,
+        neighbors=4,
+        split_ratio=0.10,
+        tau=0.0,
+    )
+    assert result.vectors_moved > 0
+    assert int(index.active.sum()) == before + 1
+    assert index.counts.sum() == index.live_count
+    active = index._active_ids()
+    listed = np.concatenate([index.lists[int(list_id)] for list_id in active])
+    assert len(np.unique(listed)) == index.live_count
+
+
+def test_adaptive_radius_pruning_is_lossless_when_all_probe():
+    rng = np.random.default_rng(23)
+    vectors = rng.standard_normal((5000, 12), dtype=np.float32)
+    queries = rng.standard_normal((30, 12), dtype=np.float32)
+    index = DynamicIVF(12, 40, 6000, seed=5, threads=1)
+    index.build(vectors[:4500], np.arange(4500))
+    full = index.query(queries, int(index.active.sum()), k=10)
+    pruned = index.query(
+        queries,
+        int(index.active.sum()),
+        k=10,
+        adaptive_prune=True,
+    )
+    assert np.array_equal(full.ids, pruned.ids)
+    assert np.all(pruned.lists_scanned <= full.lists_scanned)
+
+
+def _router_state(**overrides):
+    values = dict(
+        nlist=512,
+        live_size=660_000,
+        size_cv=0.28,
+        size_max_ratio=2.4,
+        residual_mean=1.0,
+        residual_ratio=1.0,
+        centroid_drift_mean=0.01,
+        centroid_drift_p95=0.02,
+        query_shift=0.1,
+        query_entropy=1.0,
+        access_hhi=0.01,
+        update_topk_share=0.2,
+        update_hhi=0.02,
+        update_fraction=0.01,
+        list_sizes=np.ones(512),
+        list_scores=np.ones(512),
+    )
+    values.update(overrides)
+    return IndexState(**values)
+
+
+def test_shift_router_routes_scan_repair_and_split():
+    router = ShiftRouter(write_threshold=1, period=1)
+    kwargs = dict(
+        window=7,
+        updates=10_000,
+        updates_since=10_000,
+        last_p95_ms=2.0,
+        reference_p95_ms=1.0,
+        initial_live_size=650_000,
+    )
+    scan = router.decide(
+        None,
+        _router_state(live_size=700_000, query_shift=0.5),
+        **kwargs,
+    )
+    assert not scan.maintain and scan.reason == "router_high_query_shift_scan"
+
+    stable = router.decide(
+        None,
+        _router_state(live_size=650_000, size_max_ratio=3.0),
+        **kwargs,
+    )
+    assert stable.maintain and stable.reason == "router_stable_repair"
+
+    split = router.decide(
+        None,
+        _router_state(live_size=700_000, size_cv=0.35, query_shift=0.1),
+        **kwargs,
+    )
+    assert split.maintain and split.reason == "router_growth_split"
+
+    diffuse = router.decide(
+        None,
+        _router_state(update_topk_share=0.01, size_max_ratio=4.0),
+        **kwargs,
+    )
+    assert not diffuse.maintain and diffuse.reason == "router_scan"
