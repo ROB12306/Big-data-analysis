@@ -33,6 +33,8 @@ def main():
         "Fixed 48: 0.9947 / 0.989, 48 partitions, p95 5.93 ms, 6.40 s CPU",
         "APS 0.99 saves 27% CPU but is not a worst-window 99% guarantee",
         "S5 replicates: APS 0.99 0.9903/0.984 vs fixed 48 0.9942/0.989",
+        "GloVe APS 0.99: 0.826/0.744 at 48 partitions; fixed 256: 0.986/0.980",
+        "High-dimensional GloVe breaks the geometric model by ~5x",
         "Strict 99% SLO: use target-aware or conservative fixed probe width",
     ]
     for index, text in enumerate(bullets):

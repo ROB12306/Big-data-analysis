@@ -63,6 +63,13 @@ therefore a soft average, not a worst-window guarantee. S5 replicates the
 ranking: APS 0.99 is 0.9903/0.984 at 28.8 partitions, fixed 48 is 0.9942/0.989
 at 48 partitions.
 
+On GloVe the model is not just soft, it breaks. Official Quake APS at 0.99
+scans 48.2 partitions and reaches only 0.826 mean / 0.744 minimum; fixed 256
+reaches 0.986 / 0.980 at 256 partitions. The geometric cap model under-scans
+high-dimensional GloVe by roughly 5x. This is outside Quake's validated
+SIFT1M/12M regime and is a direct reason not to use APS as a general 99%
+controller.
+
 Our Python transfer of the same geometric model on flat IVF gives the same
 direction more starkly:
 

@@ -73,6 +73,15 @@ def main():
         "maintenance is not exercised; latency includes Python dispatch and is "
         "not Quake's native C++ latency."
     )
+    doc.add_paragraph(
+        "GloVe: the geometric model breaks down. On GloVe S3 (50 queries per "
+        "window, nlist 512), official Quake APS at 0.99 scans 48.2 partitions "
+        "and reaches only 0.826 mean / 0.744 minimum recall. Fixed 256 scans "
+        "256 partitions and reaches 0.986 / 0.980. APS under-scans "
+        "high-dimensional GloVe by roughly 5x; this is outside Quake's "
+        "validated SIFT1M/12M regime. For GloVe, target-aware fixed probe "
+        "width is the safe action."
+    )
     doc.save(REPORT)
     subprocess.run(
         [

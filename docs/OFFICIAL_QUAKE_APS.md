@@ -65,6 +65,32 @@ S5 does not change the conclusion: APS 0.99 still dips below 0.99 in the worst
 window, and fixed 48 has a higher minimum at higher CPU. The controller's
 behavior is stable across growth and churn in this 1M regime.
 
+## GloVe: the geometric model breaks down
+
+The same official Quake index on GloVe S3 (50 evaluation queries per window,
+nlist 512) gives a much larger failure:
+
+| Method | Recall mean | Recall min | Partitions scanned | p95 ms | CPU s |
+|---|---:|---:|---:|---:|---:|
+| APS 0.90 | 0.7973 | 0.700 | 36.34 | 3.98 | 2.11 |
+| APS 0.95 | 0.8152 | 0.732 | 42.31 | 4.34 | 2.24 |
+| APS 0.99 | 0.8263 | 0.744 | 48.17 | 4.95 | 2.45 |
+| Fixed 32 | 0.7613 | 0.656 | 32.00 | 4.74 | 2.20 |
+| Fixed 64 | 0.8515 | 0.776 | 64.00 | 6.24 | 3.13 |
+| Fixed 128 | 0.9427 | 0.906 | 128.00 | 11.54 | 5.80 |
+| Fixed 256 | 0.9860 | 0.980 | 256.00 | 20.62 | 11.18 |
+
+APS at 0.99 scans only 48 partitions and reaches 0.826, a 16.4 pp shortfall.
+Fixed 256 reaches 0.986 but needs 256 partitions. The geometric estimator is
+not merely miscalibrated by a few points; it under-scans by roughly 5x on
+high-dimensional GloVe. The uniform-mass-within-cells assumption is much worse
+in GloVe than in SIFT.
+
+This is the strongest evidence that APS is not a general 99% controller. Quake's
+paper validates APS mainly on SIFT1M and its 12M system workload; GloVe is
+outside that validated regime. For GloVe, a target-aware fixed probe width is
+the safe action.
+
 ## Limits
 
 - One dataset/scenario/seed. The result is a mechanism check, not a new

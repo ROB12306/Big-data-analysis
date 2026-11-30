@@ -170,3 +170,7 @@ S5 replication (`bench-v31-s5/`): APS 0.99 is 0.9903 / 0.984 at 28.8
 partitions; fixed 48 is 0.9942 / 0.989 at 48 partitions. The ranking is
 unchanged under churn.
 
+GloVe (`bench-v31-glove/`): APS 0.99 scans 48.2 partitions but reaches only
+0.826 / 0.744; fixed 256 reaches 0.986 / 0.980 at 256 partitions. The
+geometric model under-scans high-dimensional GloVe by roughly 5x.
+
