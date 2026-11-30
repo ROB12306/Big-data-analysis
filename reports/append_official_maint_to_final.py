@@ -73,7 +73,10 @@ def main():
         "consistently improve. CANDOR: 43 splits and 6.39 s; APS 0.99 changes "
         "+0.02 pp mean / -0.20 pp minimum at +471% CPU; fixed 48 changes "
         "+0.09 pp mean / +0.40 pp minimum at +333% CPU. Maintenance can lift "
-        "the fixed-probe CANDOR tail, but not cost-effectively."
+        "the fixed-probe CANDOR tail, but not cost-effectively. GloVe: 48/38 "
+        "splits and 7.38/5.36 s; APS 0.99 mean +1.3-1.6 pp but minimum still "
+        "0.752-0.754; fixed 256 minimum drops 0.6-1.0 pp. Total CPU rises "
+        "1.3-4.2x. Maintenance cannot fix the geometric under-scan."
     )
     doc.add_paragraph(
         "This is the direct 1M answer to the SHIFT question. Even Quake's own "

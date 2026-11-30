@@ -100,6 +100,25 @@ about 0.2-0.6 pp and is not consistently positive on the minimum window. CPU
 rises 144-225%. Seed 45 therefore confirms the seed-48 conclusion: at 1M,
 maintenance is not a 99% tail fix and is not worth its CPU.
 
+## GloVe: maintenance cannot fix the geometric under-scan
+
+| Run | Recall mean/min | Query CPU | Maint. CPU | Total CPU | p95 ms | nlist |
+|---|---:|---:|---:|---:|---:|---:|
+| S3 APS 0.99 frozen | 0.8263 / 0.744 | 2.45 s | 0 | 2.45 s | 4.95 | 512 |
+| S3 APS 0.99 maintained | 0.8425 / 0.754 | 2.83 s | 7.38 s | 10.21 s | 5.28 | 560 |
+| S3 fixed 256 frozen | 0.9860 / 0.980 | 11.18 s | 0 | 11.18 s | 20.62 | 512 |
+| S3 fixed 256 maintained | 0.9860 / 0.974 | 12.16 s | 7.38 s | 19.54 s | 21.00 | 560 |
+| S5 APS 0.99 frozen | 0.8272 / 0.750 | 2.81 s | 0 | 2.81 s | 6.78 | 512 |
+| S5 APS 0.99 maintained | 0.8398 / 0.752 | 2.37 s | 5.36 s | 7.73 s | 4.77 | 550 |
+| S5 fixed 256 frozen | 0.9873 / 0.980 | 11.92 s | 0 | 11.92 s | 21.80 | 512 |
+| S5 fixed 256 maintained | 0.9843 / 0.970 | 10.24 s | 5.36 s | 15.60 s | 21.81 | 550 |
+
+S3 performs 48 splits and S5 38. APS 0.99 mean recall improves by 1.3-1.6 pp,
+but the minimum is still 0.752-0.754, far below 0.99. Fixed 256 does not
+improve and its minimum drops by 0.6-1.0 pp. Total CPU rises 1.3-4.2x.
+Maintenance cannot repair a geometric estimator that scans only 48 of 512
+partitions; the missing candidates are not recovered by moving vectors.
+
 ## Limits
 
 - One seed, one dataset, 1M vectors; default Quake policy, not tuned.

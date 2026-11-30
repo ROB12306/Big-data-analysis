@@ -63,6 +63,12 @@ improves the minimum from 0.990 to 0.994 and p95 from 5.32 to 4.61 ms, but
 total CPU rises 333%. Maintenance can help a fixed-probe tail on a write-heavy
 stream, but not at a cost a 99% SLO justifies.
 
+GloVe is the final negative case. Maintenance performs 48/38 splits and adds
+7.38/5.36 s. APS 0.99 mean recall improves by only 1.3-1.6 pp and the minimum
+is still 0.752-0.754; fixed 256 does not improve and its minimum drops by
+0.6-1.0 pp. Total CPU rises 1.3-4.2x. Maintenance cannot recover the candidates
+that APS never scans.
+
 ## 2. APS is a 90% target mechanism, not a 99% target mechanism
 
 The compiled official Quake library was run on the same SIFT S3 stream

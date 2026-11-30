@@ -195,3 +195,8 @@ at 26.6 partitions; fixed 48 is 0.9962 / 0.990. Maintenance: 43 splits and
 +0.09 pp mean / +0.40 pp min at +333% CPU. It can lift the fixed-probe tail,
 but not cost-effectively.
 
+GloVe maintenance (`bench-v32-glove-s3/`, `bench-v32-glove-s5/`): 48/38 splits,
+7.38/5.36 s. APS 0.99 mean +1.3-1.6 pp but min still 0.752-0.754; fixed 256
+min drops 0.6-1.0 pp. Total CPU rises 1.3-4.2x; maintenance cannot fix the
+geometric under-scan.
+

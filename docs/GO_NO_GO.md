@@ -232,6 +232,11 @@ under-scan. CANDOR maintenance: 43 splits, 6.39 s; APS 0.99 +0.02 pp mean /
 -0.20 pp min at +471% CPU; fixed 48 +0.09 pp mean / +0.40 pp min at +333% CPU.
 Maintenance can lift the fixed-probe CANDOR tail, but not cost-effectively.
 
+GloVe maintenance: S3/S5 perform 48/38 splits and add 7.38/5.36 s. APS 0.99
+mean recall improves only 1.3-1.6 pp and the minimum stays 0.752-0.754; fixed
+256 does not improve and its minimum drops 0.6-1.0 pp. Total CPU rises 1.3-4.2x.
+Maintenance cannot recover the candidates APS never scans.
+
 ### Held-out seed 48
 
 The thresholds were frozen and seed 48 was used once, outside the tuning seeds:
