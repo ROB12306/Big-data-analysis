@@ -116,7 +116,8 @@ result in the project.
 ### Target-0.99 sweep (`bench-v24/`)
 
 Minimum grouped nprobe for worst-window Recall@10 >= 0.99: SIFT 48, CANDOR 48,
-GloVe 256. GloVe 128/160 is 0.9537/0.9705, not a 0.99-target solution.
+GloVe 384. GloVe 256 is only a mean-0.99 solution; it dips to 0.982/0.983 after
+drift. GloVe 128/160 is 0.9537/0.9705, not a 0.99-target solution.
 
 ### S1/S2 target sweep (`bench-v25/`)
 
@@ -127,4 +128,15 @@ workload-dependent.
 
 Maintenance cannot replace probes. GQ-low SIFT is 0.9878/0.9876 and GloVe is
 0.9537/0.9535; adding Router maintenance changes no recall.
+
+### Partition granularity and vectorised grouped merge (`bench-v27-full/`, `bench-v27-optimized/`)
+
+Vectorising the per-list top-k merge cuts grouped search CPU by 16-29% at
+unchanged recall. Seed 48 alone suggested SIFT 1024/64 and CANDOR 512/48, but
+those choices fail a strict 0.99 worst-window target on seeds 45-47/45-46.
+The robust operating point is nlist 1024 / nprobe 80 for SIFT S3 and CANDOR:
+91.3 s and 42.2 s versus 107.4 s and 46.6 s for 512/64 (15%/9% lower CPU).
+SIFT S5 is already met at 512/48 (83.5 s), and 1024/80 is a 1.3% tie. GloVe
+keeps 512/384 (174.1/163.2 s); nlist 1024 and 2048 do not reduce the required
+probe fraction.
 

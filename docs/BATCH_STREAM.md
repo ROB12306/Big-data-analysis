@@ -125,17 +125,17 @@ S3/S5 artifact.
 
 ### Minimum nprobe for a 0.99 target
 
-A separate grouped-stream sweep selected the smallest nprobe whose worst-window
-recall stays >= 0.99:
+A separate grouped-stream sweep separates the mean and worst-window criteria:
 
-- SIFT S3/S5: nprobe 48, recall 0.9959/0.9963.
-- CANDOR: nprobe 48, recall 0.9957.
-- GloVe S3/S5: nprobe 256, recall 0.9911/0.9909.
+- Mean target: SIFT S3/S5 nprobe 48 (0.9959/0.9963); CANDOR 48 (0.9957);
+  GloVe S3/S5 nprobe 256 (0.9911/0.9909).
+- Worst-window target: SIFT and CANDOR unchanged; GloVe needs nprobe 384
+  (0.9995/0.9993), because nprobe 256 dips to 0.982/0.983 after drift.
 
 GloVe nprobe 128 is only 0.9537 and 160 is 0.9705; those rows are stronger
-baselines than per-query, but they are not 0.99-target solutions. Even GloVe
-nprobe 256 uses 166.6 s search CPU versus 664.3 s for the per-query base in
-the same sweep.
+baselines than per-query, but they are not 0.99-target solutions. Even the
+worst-window GloVe configuration uses 242.1 s search CPU versus 664.3 s for the
+per-query base in the same sweep.
 
 ## Reproduction
 

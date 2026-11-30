@@ -27,9 +27,12 @@
 | `data/bench-v21/` | Multi-seed SIFT/GloVe batch validation |
 | `data/bench-v22/` | S1/S2 batch boundary validation |
 | `data/bench-v23/` | CANDOR batch seed 48 |
-| `data/bench-v24/` | Minimum grouped nprobe for 0.99 recall target |
+| `data/bench-v24/` | Minimum grouped nprobe for mean-0.99 (GloVe worst-window needs 384) |
 | `data/bench-v25/` | S1/S2 target-0.99 nprobe sweep |
 | `data/bench-v26/` | Batch low-probe + maintenance test |
+| `data/bench-v27-full/` | Full partition-granularity sweep (row-wise merge) |
+| `data/bench-v27-optimized/` | Vectorised-merge Pareto points and target selection |
+| `data/bench-v27-multiseed/` | SIFT/CANDOR multi-seed robust selection |
 
 Final held-out run: `results/final-writegate2`  
 Test query pool, workload seeds 45–47, SIFT1M, exact live-set Top-10.

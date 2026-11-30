@@ -1,0 +1,11 @@
+{
+  "records": 156,
+  "nlists": [
+    512,
+    1024
+  ],
+  "nprobes": [
+    96
+  ],
+  "threads": 4
+}

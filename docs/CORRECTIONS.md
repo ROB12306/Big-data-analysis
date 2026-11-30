@@ -69,3 +69,46 @@ CANDOR selected 24 in one run and 16 in another. The selector is now
 `results/bench-v9/candor/`. SIFT/GloVe selected the same nprobe values before
 and after the fix, so their earlier runs remain comparable.
 
+## 2026-11-30: GloVe target-0.99 is a mean target, not a worst-window target
+
+`bench-v24` labelled GloVe nprobe 256 as a worst-window 0.99 solution. Its
+minimum window is 0.982 on S3 and 0.983 on S5 after drift begins; the mean is
+0.9911/0.9909. The correct labels are:
+
+- mean-0.99: GloVe nprobe 256;
+- worst-window-0.99: GloVe nprobe 384 (mean/min 0.9995/0.998 and 0.9993/0.998).
+
+SIFT and CANDOR minima are already above 0.99 at nprobe 48, so their labels are
+unchanged. The final deployment table in `bench-v27-optimized/selection_099.csv`
+uses the worst-window criterion. The earlier statement that GloVe 256 is "the
+0.99-target solution" must not be cited without the mean qualifier.
+
+## 2026-11-30: Grouped-scan CPU values after merge vectorisation
+
+`query_grouped` merged the running top-k one query at a time for every
+list-query pair. Profiling showed this merge was about 80% of scan time on a
+2048-list index. The merge now runs across all queries that share a list.
+Recall is unchanged (a unit test checks grouped against per-query top-k).
+Grouped search CPU drops by 16-29%, with larger reductions at wide nprobe.
+
+The old grouped CPU values in `bench-v19`-`bench-v26` remain valid as historical
+measurements of the old implementation, but they must not be mixed with new
+vectorised-merge rows in one table. The vectorised rows are in
+`bench-v27-optimized/`. Per-query (`query`) results are unaffected.
+
+## 2026-11-30: Partition granularity selected on one seed is overfit
+
+Seed 48 selected SIFT nlist 1024 / nprobe 64 and CANDOR 512 / 48 as the cheapest
+strict worst-window 0.99 configurations. Multi-seed runs falsify both:
+
+- SIFT 1024/64 falls to 0.989 on seeds 45-47;
+- CANDOR 512/48 falls to 0.986 on seeds 45-46.
+
+The robust configuration is nlist 1024 / nprobe 80 for SIFT S3 and CANDOR.
+Against the robust 512/64 baseline it saves 15.0% and 9.4% search CPU,
+respectively, at worst-window recall >= 0.99. SIFT S5 is already met at
+512/48; 1024/80 is 1.3% slower and is a tie, not a win. Do not cite the
+seed-48 1024/64 or 512/48 numbers as deployment choices. GloVe remains
+single-seed (512/384); its minimum margin is 0.998, so it is less likely to
+flip, but this is not verified.
+

@@ -114,3 +114,13 @@ scanned lists in 128-D SIFT. The correct conclusion is that refinement and
 access-aware cost are necessary but insufficient without Quake's APS and
 execution design.
 
+The execution and granularity analysis is in `docs/WHY_QUAKE_WINS.md` and
+`docs/PARTITION_GRANULARITY.md`. Two results bound the transfer:
+
+- Grouped multi-query execution reproduces (5.18x SIFT, 6.78x GloVe); a
+  vectorised merge removes another 16-29% of grouped search CPU.
+- Finer flat partitions do not reproduce Quake's hierarchy benefit at 1M. At a
+  multi-seed worst-window 0.99 target, SIFT S3 and CANDOR prefer nlist 1024 /
+  nprobe 80, SIFT S5 stays at 512/48, and GloVe stays at 512/384. Quake's main
+  dynamic results are on 12M-100M, where leaf lists are much larger.
+

@@ -717,25 +717,28 @@ class DynamicIVF:
                 - 2.0 * (query_block @ data.T)
             )
             candidates += int(distance.size)
-            for local, query_index in enumerate(q_idx):
-                row_distance = distance[local]
-                take = min(k, len(row_distance))
-                local_top = np.argpartition(row_distance, take - 1)[:take]
-                old_filled = int(filled[query_index])
-                merged_pos = np.concatenate(
-                    [best_pos[query_index, :old_filled], positions[local_top]]
-                )
-                merged_dist = np.concatenate(
-                    [best_dist[query_index, :old_filled], row_distance[local_top]]
-                )
-                take_merged = min(k, len(merged_dist))
-                keep = np.argpartition(
-                    merged_dist, take_merged - 1
-                )[:take_merged]
-                keep = keep[np.argsort(merged_dist[keep], kind="stable")]
-                best_pos[query_index, :take_merged] = merged_pos[keep]
-                best_dist[query_index, :take_merged] = merged_dist[keep]
-                filled[query_index] = take_merged
+            take = min(k, distance.shape[1])
+            local_top = np.argpartition(distance, take - 1, axis=1)[:, :take]
+            local_dist = np.take_along_axis(distance, local_top, axis=1)
+            local_pos = positions[local_top]
+            # Merge the list-local top-k into the running per-query top-k in
+            # one vectorised step.  The earlier row-at-a-time Python merge was
+            # most of scan time on a fine-grained index because it performed a
+            # small argpartition and several copies for every list-query pair.
+            merged_dist = np.concatenate(
+                [best_dist[q_idx], local_dist], axis=1
+            )
+            merged_pos = np.concatenate([best_pos[q_idx], local_pos], axis=1)
+            if merged_dist.shape[1] > k:
+                keep = np.argpartition(merged_dist, k - 1, axis=1)[:, :k]
+                merged_dist = np.take_along_axis(merged_dist, keep, axis=1)
+                merged_pos = np.take_along_axis(merged_pos, keep, axis=1)
+            order = np.argsort(merged_dist, axis=1, kind="stable")
+            merged_dist = np.take_along_axis(merged_dist, order, axis=1)
+            merged_pos = np.take_along_axis(merged_pos, order, axis=1)
+            best_dist[q_idx] = merged_dist
+            best_pos[q_idx] = merged_pos
+            filled[q_idx] = np.minimum(k, filled[q_idx] + take)
         ids_out = np.full((len(queries), k), -1, dtype=np.int64)
         dist_out = np.full((len(queries), k), np.inf, dtype=np.float32)
         for query_index in range(len(queries)):

@@ -1,0 +1,209 @@
+# Why Quake Wins, and Which Part Transfers to SHIFT-ANN
+
+Date: 2026-11-30
+
+This note separates Quake's mechanisms using the OSDI 2025 paper, the pinned
+official implementation in `third_party/quake`, and experiments on the common
+IVF-Flat backend. The question is not whether Quake is a strong system. It is
+whether the mechanism that makes Quake strong is present in our 0.65M-1.2M
+dynamic workloads.
+
+## Mechanism map
+
+| Quake mechanism | What the paper claims | What we can reproduce | Result on our backend |
+|---|---|---|---|
+| Adaptive hierarchical partitioning plus cost-model split/merge/refine | Restructuring hot or imbalanced partitions keeps scan cost and latency stable under skew | Flat IVF with `Quake-Cost` and `Quake-Refine` | Split/refine alone does not beat the frozen index on SIFT; it helps some GloVe/CANDOR points |
+| Adaptive Partition Scanning (APS) | A geometric cap-volume model sets nprobe per query to a recall target | Exact hyperspherical-cap model with incomplete beta | At a 90% target it under-scans (85.7% observed); at 99% it scans almost the full fixed width |
+| Multi-query execution and NUMA-aware scheduling | Group queries per partition and saturate memory bandwidth | Grouped scan per partition, no NUMA binding | 5.18x SIFT and 6.78x GloVe CPU/QPS at the same nprobe |
+| Target-aware scan width | nprobe must follow the index and query distribution | Grouped fixed and target-aware nprobe sweeps | Execution plus target-aware nprobe dominates maintenance in batch mode |
+| Scale | Main dynamic evaluation is Wikipedia-12M and MSTuring100M | 0.65M-1.2M streams | The maintenance and multi-level advantages are scale-dependent |
+
+## 1. Maintenance alone is not Quake
+
+The controlled per-query run (`bench-v8`, three seeds) keeps the index and
+workload fixed and changes only the maintenance method:
+
+| Benchmark | Frozen recall / p95 / serving CPU | Quake-Cost | Quake-Refine |
+|---|---:|---:|---:|
+| SIFT S3 | 0.9026 / 3.77 ms / 106.0 s | 0.8908 / 3.12 ms / 79.6 s | 0.8961 / 4.44 ms / 117.8 s |
+| SIFT S5 | 0.9009 / 3.70 ms / 100.3 s | 0.8846 / 3.04 ms / 80.2 s | 0.8942 / 2.88 ms / 78.2 s |
+| GloVe S3 | 0.8618 / 16.53 ms / 440.5 s | 0.8665 / 15.23 ms / 405.9 s | n/a in this run |
+| GloVe S5 | 0.8634 / 14.45 ms / 377.8 s | 0.8659 / 12.45 ms / 333.4 s | 0.8710 / 15.51 ms / 412.0 s |
+
+Quake-Cost is latency-oriented: it buys 20-25% lower SIFT latency and 8-12%
+lower GloVe latency, but loses 1.2 pp SIFT recall because no component restores
+the scan width. Quake-Refine recovers some GloVe/CANDOR quality but is not a
+free win on SIFT. This matches the paper's ablation: removing refinement hurts
+recall, but refinement is coupled to APS and the hierarchy; it is not a
+standalone maintenance primitive.
+
+The paper's own Table 5 attributes much of the latency stability to maintenance
+under a heavily skewed 12M workload, where partitions become imbalanced if
+nothing is done. Our S3/S5 streams create only moderate imbalance
+(`size_cv` around 0.25-0.38 at base nprobe), and a grouped scan at target width
+does not put the maintenance term on the critical path.
+
+## 2. APS is a 90% target mechanism, not a 99% target mechanism
+
+We implemented Quake's geometric model: the query hypersphere has radius equal
+to the current k-th distance, partitions are Voronoi cells, and the intersection
+volume is estimated with the regularized incomplete beta function. On SIFT S3:
+
+| Internal APS target | Observed recall | Lists scanned |
+|---:|---:|---:|
+| 0.90 | 0.857 | 6.35 |
+| 0.97 | 0.884 | 7.31 |
+| 0.99 | 0.894 | 7.81 |
+| 0.995 | 0.897 | 8.02 |
+| 1.00 | 0.903 | 9.08 |
+| Fixed nprobe 10 | 0.903 | 9.15 |
+
+The model is over-confident on real single-level IVF data: even a nominal 99%
+target leaves about 0.9 pp recall on the table, and a 100% target has no
+pruning benefit. The geometric assumption (uniform mass inside cells) does not
+hold for SIFT/GloVe at this granularity. Quake evaluates APS mainly at a 90%
+target on Sift1M and in its 12M system workload; at that operating point the
+model has room to be conservative. At a 99% SLO, probe width is binding and APS
+cannot safely substitute for it.
+
+## 3. Execution is the reproducible advantage
+
+Grouped execution is the component that transfers cleanly. At the same nprobe
+and the same index, scanning each inverted list once for all queries in a batch
+reduces process CPU and raises throughput:
+
+| Dataset | Per-query CPU / QPS | Grouped CPU / QPS | Ratio |
+|---|---:|---:|---:|
+| SIFT | 1.000 / 100 | 0.193 / 518 | 5.18x |
+| GloVe | 1.000 / 100 | 0.148 / 678 | 6.78x |
+
+The paper reports a 6x latency increase when NUMA parallelism is disabled
+(Table 5). We do not bind threads to NUMA nodes, so our absolute speedup is
+smaller than a full Quake deployment, but the direction is the same. This is
+also why a maintenance-only comparison can mislead: it holds the execution
+model fixed while Quake's published system result changes both.
+
+The grouped path had a software bottleneck of its own. The original
+implementation merged the top-k one query at a time for every list-query pair.
+On a 2048-list CANDOR index that merge was about 80% of scan time. Vectorising
+the merge across the queries that share a list cut search CPU by 16-29% at
+unchanged recall:
+
+| Workload | nlist / nprobe | Before CPU | After CPU | Change |
+|---|---:|---:|---:|---:|
+| SIFT S3 | 512 / 48 | 36.56 s | 29.79 s | -18.5% |
+| SIFT S5 | 512 / 48 | 33.99 s | 27.81 s | -18.2% |
+| SIFT S3 | 1024 / 64 | 34.30 s | 26.08 s | -24.0% |
+| CANDOR | 512 / 48 | 24.49 s | 20.51 s | -16.3% |
+| CANDOR | 2048 / 96 | 29.55 s | 22.81 s | -22.8% |
+| GloVe S3 | 512 / 384 | 242.08 s | 174.06 s | -28.1% |
+| GloVe S5 | 512 / 384 | 230.36 s | 163.15 s | -29.2% |
+
+This is an execution result, not a recall result. It matters for SHIFT because
+the saved CPU is exactly the budget that can be spent on wider probing or on
+maintenance in a matched-CPU comparison.
+
+## 4. Target-aware probe width dominates maintenance in batch mode
+
+The batch study (`bench-v19` to `bench-v23`) compares a per-query base, a
+grouped base, a grouped high-nprobe baseline and a grouped target-0.99
+configuration:
+
+| Workload | Per-query base recall / search CPU / QPS | Grouped worst-0.99 nprobe | Grouped recall / search CPU / QPS |
+|---|---:|---:|---:|
+| SIFT S3 | 0.907 / 51.4 s / 361 | 48 | 0.996 / 29.8 s / 721 |
+| SIFT S5 | 0.906 / 48.1 s / 384 | 48 | 0.996 / 27.8 s / 771 |
+| GloVe S3 | 0.862 / 234.6 s / 77 | 384 | 0.9995 / 174.1 s / 114 |
+| GloVe S5 | 0.864 / 222.3 s / 82 | 384 | 0.9993 / 163.2 s / 122 |
+
+All grouped rows use the vectorised merge; the per-query base is unaffected by
+that change. The earlier GloVe 256-probe row was a mean-0.99 solution; the
+worst-window requirement is 384. Maintenance under the grouped high/low
+configurations tested in `bench-v19`/`bench-v26` costs 0.008-0.023 s and changes
+no recall. The low-probe plus maintenance test is even clearer: SIFT S3/S5 stay
+at 0.9878/0.9876 and GloVe S3/S5 stay at 0.9537/0.9535 with or without Router
+maintenance. Missing probes cannot be repaired by moving vectors.
+
+## 5. Scale changes which mechanism is on the critical path
+
+Quake's dynamic system results are on Wikipedia-12M and MSTuring100M. Sift1M is
+used for static APS and microbenchmarks. Our dynamic streams are 0.65M-1.2M,
+roughly one order of magnitude smaller than Quake's main workload and two orders
+smaller than MSTuring100M.
+
+We tested whether finer flat partitions recover Quake's multi-level advantage
+at our scale. With a frozen index and grouped scans, `nlist` 1024 and 2048 do
+not reduce the absolute number of partitions needed for a 0.99 worst-window
+recall as fast as they reduce list size. The required nprobe grows with nlist,
+so the scanned fraction stays near 50-75% on GloVe and 6-16% on SIFT/CANDOR
+while centroid and per-list overheads grow. The full sweep below uses the
+original row-wise
+merge so all cells are measured with one implementation:
+
+| Dataset / scenario | nlist 512 best 0.99 config | nlist 1024 best 0.99 config | nlist 2048 best 0.99 config |
+|---|---:|---:|---:|
+| SIFT S3 | 48: 0.9959 / 36.56 s | 64: 0.9946 / 34.30 s | 128: 0.9969 / 48.09 s |
+| SIFT S5 | 48: 0.9963 / 33.99 s | 64: 0.9943 / 32.43 s | 128: 0.9963 / 46.94 s |
+| CANDOR | 48: 0.9947 / 24.49 s | 96: 0.9969 / 33.30 s | 96: 0.9946 / 29.55 s |
+| GloVe S3 | 384: 0.9995 / 242.08 s | 768: 0.9994 / 323.88 s | 1024: 0.9970 / 331.65 s |
+| GloVe S5 | 384: 0.9993 / 230.36 s | 768: 0.9992 / 311.80 s | 1024: 0.9978 / 322.05 s |
+
+Seed 48 alone made SIFT 1024/64 and CANDOR 512/48 look best. The multi-seed
+check falsifies both strict-0.99 choices: SIFT 1024/64 falls to 0.989 on seeds
+45-47 and CANDOR 512/48 falls to 0.986 on seeds 45-46. The robust operating
+point is 1024/80 for SIFT S3 and CANDOR:
+
+| Dataset | Robust 1024/80 | Robust 512/64 baseline | Change |
+|---|---:|---:|---:|
+| SIFT S3 | 0.9967 / 0.993, 91.33 s, 723 QPS | 0.9983 / 0.994, 107.44 s, 596 QPS | -15.0% CPU, +21% QPS |
+| CANDOR | 0.9960 / 0.991, 42.24 s, 945 QPS | 0.9963 / 0.992, 46.63 s, 851 QPS | -9.4% CPU, +11% QPS |
+
+SIFT S5 is different: 512/48 already meets the target (0.9968 / 0.992,
+83.49 s, 775 QPS), and 1024/80 is 1.3% slower, a tie. SIFT CPU is summed over
+seeds 45-47 and CANDOR over seeds 45-46. GloVe is the
+clearest negative result. For the mean-0.99 target, 512 and 1024 lists both
+need a 50% scan (256 and 512 probes). For the worst-window-0.99 target, 512 and
+1024 lists both need a 75% scan (384 and 768 probes), while 2048 lists need
+1024 probes (50%) at a much higher absolute cost. Finer partitioning changes
+the absolute width but not the scanned fraction enough to pay for the extra
+centroid and per-list overhead.
+
+`nlist` 2048 always loses at our scale because the absolute nprobe doubles and
+the 400-500-vector lists make each matrix multiply small.
+
+This is the cleanest explanation of why Quake's multi-level design does not
+transfer as a free win to a 1M benchmark: at 100M vectors, a 2048-list flat
+index still has about 50K vectors per list, so centroid scanning is expensive
+and leaf scans are large. A hierarchy can keep centroid selection cheap while
+partitioning finely. At 1M vectors, a flat 1024-list index already has roughly
+600-800 vectors per list; a hierarchy adds metadata and maintenance without
+reducing the candidate fraction enough to pay for itself.
+
+## Implications for SHIFT-ANN
+
+1. Do not claim that maintenance is universally the lever. In batch mode, the
+   measured lever is execution plus target-aware probe width.
+2. Keep the vectorised grouped merge. It is a verified 16-29% CPU reduction at
+   identical recall and makes the matched-budget comparison fairer.
+3. Use `nlist` 1024 / nprobe 80 for SIFT S3 and CANDOR at a strict 0.99
+   worst-window target; SIFT S5 can stay at 512/48. Keep 512/384 for GloVe.
+   Do not use 2048 at this scale. Do not select on one seed: the seed-48
+   choices for SIFT and CANDOR fail on other seeds.
+4. Treat APS as a 90% target component. At 99% the safe action is a calibrated
+   fixed or target-aware probe width, not geometric early stopping.
+5. Report the scale boundary explicitly. A 10M-100M replication is the next
+   experiment that could change the maintenance conclusion; the current 1M
+   result cannot speak for Quake's operating regime.
+
+## Evidence
+
+- Paper: Quake, OSDI 2025, pp. 153-169, arXiv:2506.03437. Sections 3-6,
+  Table 5, Figures 4-6.
+- Official code: `third_party/quake`, including
+  `src/cpp/src/query_coordinator.cpp` (APS loop),
+  `src/cpp/include/geometry.h` (cap-volume model), and
+  `src/cpp/src/maintenance_policies.cpp` (split/merge/refine).
+- Data: `reports/data/bench-v8/` (controlled maintenance), `bench-v12/`
+  (held-out Router), `bench-v17/` (same-nprobe grouped scan), `bench-v19/` to
+  `bench-v26/` (batch and target sweeps), `bench-v27*/` (granularity and
+  vectorised merge).

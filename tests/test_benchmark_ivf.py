@@ -113,6 +113,24 @@ def test_adaptive_radius_pruning_is_lossless_when_all_probe():
     assert np.all(pruned.lists_scanned <= full.lists_scanned)
 
 
+def test_grouped_query_matches_per_query_topk():
+    rng = np.random.default_rng(29)
+    vectors = rng.standard_normal((4000, 16), dtype=np.float32)
+    queries = rng.standard_normal((60, 16), dtype=np.float32)
+    index = DynamicIVF(16, 64, 5000, seed=6, threads=1)
+    index.build(vectors[:3200], np.arange(3200))
+    index.reset_update_stats()
+    index.insert(vectors[3200:], np.arange(3200, 4000))
+    index.remove(np.arange(3300, 3360))
+    for nprobe in (1, 4, 16, 64):
+        per_query = index.query(queries, nprobe, k=10)
+        grouped = index.query_grouped(queries, nprobe, k=10)
+        assert np.array_equal(per_query.ids, grouped.ids)
+        assert np.allclose(
+            per_query.distances, grouped.distances, atol=1e-4, rtol=1e-5
+        )
+
+
 def _router_state(**overrides):
     values = dict(
         nlist=512,
