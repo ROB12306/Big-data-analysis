@@ -62,7 +62,10 @@ def main():
         "from 4.70 to 9.73 s (+107%) and p95 from 5.83 to 6.06 ms. S5 performs "
         "19 splits: recall improves by +0.20 pp mean and +0.10 pp minimum, but "
         "the minimum is still 0.985 and total CPU rises from 4.46 to 8.14 s "
-        "(+83%). Fixed 48 shows the same trade: +0.05 pp mean, no minimum gain, "
+        "(+83%). At the paper's 0.90 target: S3 total CPU 3.03 -> 8.28 s "
+        "(+173%), recall +0.34 pp, p95 3.85 -> 4.23 ms; S5 2.91 -> 6.68 s "
+        "(+130%), recall +0.43 pp, p95 3.98 -> 4.35 ms. "
+        "Fixed 48 shows the same trade: +0.05 pp mean, no minimum gain, "
         "+75% total CPU. The 99% tail is a scan-width problem, not a partition "
         "repair problem at 1M."
     )

@@ -30,6 +30,7 @@ def main():
         "S3 APS 0.99: +0.03 pp mean, -0.07 pp min; total CPU +107%",
         "S5: 19 splits, 3.61 s; +0.20 pp mean / +0.10 pp min, min still 0.985",
         "S5 total CPU +83%; p95 5.30 -> 5.93 ms",
+        "Even at 0.90: S3 total CPU +173%, +0.34 pp; S5 +130%, +0.43 pp",
         "Fixed 48: +0.05 pp mean, no min gain, +75% total CPU",
         "99% tail is a scan-width problem, not a repair problem at 1M",
         "Quake's 12M regime has larger imbalance; this is the scale boundary",

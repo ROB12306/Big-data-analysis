@@ -46,7 +46,9 @@ does not put the maintenance term on the critical path.
 The same is true when Quake's own compiled maintenance is enabled at 1M. On
 S3 it performs 23 splits, grows nlist 512 to 535, and adds 5.17 s of maintenance
 CPU. APS 0.99 recall changes by +0.03 pp mean and -0.07 pp minimum; total CPU
-rises from 4.70 to 9.73 s (+107%) and p95 from 5.83 to 6.06 ms. On S5 it
+rises from 4.70 to 9.73 s (+107%) and p95 from 5.83 to 6.06 ms. At the paper's
+0.90 target, recall improves +0.34 pp but total CPU rises from 3.03 to 8.28 s
+(+173%) and p95 from 3.85 to 4.23 ms. On S5 it
 performs 19 splits and adds 3.61 s; recall improves by +0.20 pp mean and
 +0.10 pp minimum, but the minimum is still 0.985 and total CPU rises from
 4.46 to 8.14 s (+83%). At 1M, even Quake's own maintenance is not worth its

@@ -22,6 +22,8 @@ S3 growth:
 
 | Method | Recall mean/min | Query CPU | Maint. CPU | Total CPU | p95 ms | nlist |
 |---|---:|---:|---:|---:|---:|---:|
+| APS 0.90 frozen | 0.9318 / 0.921 | 3.03 s | 0 | 3.03 s | 3.85 | 512 |
+| APS 0.90 maintained | 0.9352 / 0.924 | 3.11 s | 5.17 s | 8.28 s | 4.23 | 535 |
 | APS 0.99 frozen | 0.9911 / 0.9867 | 4.70 s | 0 | 4.70 s | 5.83 | 512 |
 | APS 0.99 maintained | 0.9914 / 0.9860 | 4.57 s | 5.17 s | 9.73 s | 6.06 | 535 |
 | Fixed 48 frozen | 0.9947 / 0.989 | 6.40 s | 0 | 6.40 s | 5.93 | 512 |
@@ -31,6 +33,8 @@ S5 churn:
 
 | Method | Recall mean/min | Query CPU | Maint. CPU | Total CPU | p95 ms | nlist |
 |---|---:|---:|---:|---:|---:|---:|
+| APS 0.90 frozen | 0.9289 / 0.919 | 2.91 s | 0 | 2.91 s | 3.98 | 512 |
+| APS 0.90 maintained | 0.9332 / 0.920 | 3.07 s | 3.61 s | 6.68 s | 4.35 | 531 |
 | APS 0.99 frozen | 0.9903 / 0.9840 | 4.46 s | 0 | 4.46 s | 5.30 | 512 |
 | APS 0.99 maintained | 0.9923 / 0.9850 | 4.53 s | 3.61 s | 8.14 s | 5.93 | 531 |
 | Fixed 48 frozen | 0.9942 / 0.9890 | 5.68 s | 0 | 5.68 s | 5.51 | 512 |
@@ -42,10 +46,14 @@ S5 churn:
    by 4.5%, and adds 5.17 s of maintenance CPU. APS 0.99 recall changes by
    +0.03 pp mean and -0.07 pp minimum; total CPU rises from 4.70 to 9.73 s
    (+107%), and p95 rises from 5.83 to 6.06 ms.
+   At the paper's 0.90 target, recall improves +0.34 pp but total CPU rises
+   from 3.03 to 8.28 s (+173%) and p95 from 3.85 to 4.23 ms.
 2. **S5 maintenance is slightly better but still not a 99% fix.** It performs
    19 splits and adds 3.61 s. APS 0.99 recall improves by +0.20 pp mean and
    +0.10 pp minimum, but the minimum is still 0.985, total CPU rises from 4.46
    to 8.14 s (+83%), and p95 rises from 5.30 to 5.93 ms.
+   At 0.90, recall improves +0.43 pp; total CPU rises from 2.91 to 6.68 s
+   (+130%) and p95 from 3.98 to 4.35 ms.
 3. **Fixed 48 shows the same trade.** Recall changes by +0.05 pp mean with no
    minimum change; total CPU rises by 75%. Maintenance cannot replace the
    probe width needed for the 99% tail.
