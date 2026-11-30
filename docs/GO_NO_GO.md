@@ -174,6 +174,12 @@ reaches 0.9968/0.9969 recall at 128.6/126.5 s total CPU versus 0.9006/0.8987 at
 versus 0.8610/0.8601 at 681/687 s. CANDOR reaches 0.9957 at 45.0 s versus
 0.9572 at 65.4 s.
 
+S1/S2 boundary checks also pass. SIFT S1: 0.9236 -> 0.9974, CPU 159.62 ->
+132.17 s. SIFT S2: 0.8966 -> 0.9952, CPU 136.16 -> 104.70 s. GloVe S1:
+0.9307 -> 0.9791, CPU 715.04 -> 295.01 s. GloVe S2: 0.9111 -> 0.9715, CPU
+651.81 -> 262.09 s. CANDOR seed 48: 0.9512 -> 0.9947, CPU 64.90 -> 45.56 s.
+The batch conclusion now covers S1/S2/S3/S5 and CANDOR.
+
 ### Held-out seed 48
 
 The thresholds were frozen and seed 48 was used once, outside the tuning seeds:

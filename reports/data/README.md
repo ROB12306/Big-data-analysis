@@ -108,3 +108,8 @@ result in the project.
 - CANDOR batch (seed 45): per-query base 0.9572 / 65.41 s / 423 QPS; grouped
   high 0.9957 / 45.01 s / 711 QPS.
 
+### S1/S2 and CANDOR seed 48 (`bench-v22/`, `bench-v23/`)
+
+- SIFT S1/S2 and GloVe S1/S2 all favor grouped high on recall, CPU and QPS.
+- CANDOR seed 48: 0.9512 / 64.90 s / 408 QPS -> 0.9947 / 45.56 s / 701 QPS.
+

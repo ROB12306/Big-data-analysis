@@ -25,6 +25,8 @@
 | `data/bench-v19/` | Dynamic batch-mode stream comparison |
 | `data/bench-v20/` | CANDOR batch-mode result |
 | `data/bench-v21/` | Multi-seed SIFT/GloVe batch validation |
+| `data/bench-v22/` | S1/S2 batch boundary validation |
+| `data/bench-v23/` | CANDOR batch seed 48 |
 
 Final held-out run: `results/final-writegate2`  
 Test query pool, workload seeds 45–47, SIFT1M, exact live-set Top-10.

@@ -107,6 +107,22 @@ CANDOR batch mode (seed 45):
 Thus the batch conclusion now covers SIFT1M, GloVe-1.2M and CANDOR-compatible
 SIFT, with the SIFT/GloVe result replicated over three additional seeds.
 
+### S1/S2 and CANDOR seed 48
+
+The same comparison on the remaining stream shapes:
+
+| Dataset | Scenario | PQ base | GQ-high |
+|---|---|---:|---:|
+| SIFT | S1 uniform insert | 0.9236 / 159.62 s / 408 QPS | **0.9974 / 132.17 s / 554 QPS** |
+| SIFT | S2 query-only drift | 0.8966 / 136.16 s / 423 QPS | **0.9952 / 104.70 s / 596 QPS** |
+| GloVe | S1 uniform insert | 0.9307 / 715.04 s / 83 QPS | **0.9791 / 295.01 s / 218 QPS** |
+| GloVe | S2 query-only drift | 0.9111 / 651.81 s / 88 QPS | **0.9715 / 262.09 s / 231 QPS** |
+| CANDOR | seed 48 | 0.9512 / 64.90 s / 408 QPS | **0.9947 / 45.56 s / 701 QPS** |
+
+The direction holds for insert-only growth, query-only drift, hot growth,
+churn and sequential CANDOR. This is now a workload-shape-wide result, not an
+S3/S5 artifact.
+
 ## Reproduction
 
 ```bash

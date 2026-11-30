@@ -209,7 +209,7 @@ def main():
         "manifest.json",
     ):
         manifest.append(add(ROOT / "reports/data/bench-v19" / name, f"bench_v19/{name}"))
-    for version in ("bench-v20", "bench-v21"):
+    for version in ("bench-v20", "bench-v21", "bench-v22", "bench-v23"):
         for name in (
             "batch_stream_windows.csv",
             "batch_stream_summary.csv",

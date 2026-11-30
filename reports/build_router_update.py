@@ -274,6 +274,13 @@ def build_docx(aggregate, paired, heldout, closed, grouped, frontier, batch):
         "0.9529/0.9528 at 286/283 s versus 0.8610/0.8601 at 681/687 s. CANDOR "
         "batch reaches 0.9957 at 45.0 s versus 0.9572 at 65.4 s."
     )
+    doc.add_paragraph(
+        "S1/S2 checks also favor grouped high. SIFT S1 is 0.9236 -> 0.9974 and "
+        "159.6 -> 132.2 s; SIFT S2 is 0.8966 -> 0.9952 and 136.2 -> 104.7 s. "
+        "GloVe S1 is 0.9307 -> 0.9791 and 715.0 -> 295.0 s; GloVe S2 is 0.9111 "
+        "-> 0.9715 and 651.8 -> 262.1 s. CANDOR seed 48 is 0.9512 -> 0.9947 and "
+        "64.9 -> 45.6 s."
+    )
 
     path = OUT / "SHIFT-ANN_Router_Update_Report.docx"
     doc.save(path)
