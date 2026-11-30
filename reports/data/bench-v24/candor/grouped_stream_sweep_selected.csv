@@ -1,0 +1,2 @@
+dataset,scenario,nprobe,recall_mean,recall_min,search_cpu_s,qps_mean
+candor,CANDOR,48,0.9956666666666667,0.993,24.119537955,723.6320305608048

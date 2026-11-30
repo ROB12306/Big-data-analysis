@@ -123,6 +123,20 @@ The direction holds for insert-only growth, query-only drift, hot growth,
 churn and sequential CANDOR. This is now a workload-shape-wide result, not an
 S3/S5 artifact.
 
+### Minimum nprobe for a 0.99 target
+
+A separate grouped-stream sweep selected the smallest nprobe whose worst-window
+recall stays >= 0.99:
+
+- SIFT S3/S5: nprobe 48, recall 0.9959/0.9963.
+- CANDOR: nprobe 48, recall 0.9957.
+- GloVe S3/S5: nprobe 256, recall 0.9911/0.9909.
+
+GloVe nprobe 128 is only 0.9537 and 160 is 0.9705; those rows are stronger
+baselines than per-query, but they are not 0.99-target solutions. Even GloVe
+nprobe 256 uses 166.6 s search CPU versus 664.3 s for the per-query base in
+the same sweep.
+
 ## Reproduction
 
 ```bash

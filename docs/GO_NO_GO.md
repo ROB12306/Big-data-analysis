@@ -180,6 +180,11 @@ S1/S2 boundary checks also pass. SIFT S1: 0.9236 -> 0.9974, CPU 159.62 ->
 651.81 -> 262.09 s. CANDOR seed 48: 0.9512 -> 0.9947, CPU 64.90 -> 45.56 s.
 The batch conclusion now covers S1/S2/S3/S5 and CANDOR.
 
+Targeted sweep: the minimum grouped nprobe for worst-window Recall@10 >= 0.99
+is 48 on SIFT, 48 on CANDOR, and 256 on GloVe. GloVe nprobe 128/160 gives
+0.9537/0.9705 and is not a 0.99-target solution. GloVe 256 still uses 166.6 s
+search CPU versus 664.3 s for per-query base.
+
 ### Held-out seed 48
 
 The thresholds were frozen and seed 48 was used once, outside the tuning seeds:

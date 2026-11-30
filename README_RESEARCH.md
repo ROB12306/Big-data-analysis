@@ -55,6 +55,8 @@ the drift boundary.
   the execution-side source of Quake's speed advantage.
 - `docs/BATCH_STREAM.md`: dynamic batch-mode stream experiment showing that
   execution/scan width can dominate maintenance in batch deployments.
+- `docs/GROUPED_STREAM_TARGET.md`: minimum grouped nprobe for a 0.99 recall
+  target.
 - `patches/quake-delete-map.patch`: correctness fix for the pinned Quake tree.
 
 ## Final Evidence

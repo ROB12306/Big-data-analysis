@@ -281,6 +281,13 @@ def build_docx(aggregate, paired, heldout, closed, grouped, frontier, batch):
         "-> 0.9715 and 651.8 -> 262.1 s. CANDOR seed 48 is 0.9512 -> 0.9947 and "
         "64.9 -> 45.6 s."
     )
+    doc.add_paragraph(
+        "A target sweep shows that the minimum grouped nprobe for worst-window "
+        "recall >= 0.99 is 48 on SIFT and CANDOR, but 256 on GloVe. GloVe 128 "
+        "is 0.9537 and 160 is 0.9705; these are stronger baselines, not 0.99 "
+        "solutions. GloVe 256 still uses 166.6 s search CPU versus 664.3 s for "
+        "the per-query base."
+    )
 
     path = OUT / "SHIFT-ANN_Router_Update_Report.docx"
     doc.save(path)

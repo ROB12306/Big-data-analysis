@@ -113,3 +113,8 @@ result in the project.
 - SIFT S1/S2 and GloVe S1/S2 all favor grouped high on recall, CPU and QPS.
 - CANDOR seed 48: 0.9512 / 64.90 s / 408 QPS -> 0.9947 / 45.56 s / 701 QPS.
 
+### Target-0.99 sweep (`bench-v24/`)
+
+Minimum grouped nprobe for worst-window Recall@10 >= 0.99: SIFT 48, CANDOR 48,
+GloVe 256. GloVe 128/160 is 0.9537/0.9705, not a 0.99-target solution.
+

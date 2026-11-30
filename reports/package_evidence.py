@@ -58,6 +58,7 @@ def main():
         (ROOT / "docs/SHIFT_ROUTER_V8.md", "docs/SHIFT_ROUTER_V8.md"),
         (ROOT / "docs/GROUPED_SCAN.md", "docs/GROUPED_SCAN.md"),
         (ROOT / "docs/BATCH_STREAM.md", "docs/BATCH_STREAM.md"),
+        (ROOT / "docs/GROUPED_STREAM_TARGET.md", "docs/GROUPED_STREAM_TARGET.md"),
         (ROOT / "reports/SHIFT-ANN_Benchmark_Extension_Report.pdf", "reports/benchmark_extension_report.pdf"),
         (ROOT / "reports/SHIFT-ANN_Benchmark_Extension_Talk.pdf", "reports/benchmark_extension_talk.pdf"),
         (ROOT / "reports/SHIFT-ANN_Router_Update_Report.pdf", "reports/router_update_report.pdf"),
@@ -86,6 +87,7 @@ def main():
         (ROOT / "shiftann/benchmarks/grouped_scan_bench.py", "code/benchmarks/grouped_scan_bench.py"),
         (ROOT / "shiftann/benchmarks/grouped_scan_frontier.py", "code/benchmarks/grouped_scan_frontier.py"),
         (ROOT / "shiftann/benchmarks/batch_stream_bench.py", "code/benchmarks/batch_stream_bench.py"),
+        (ROOT / "shiftann/benchmarks/grouped_stream_sweep.py", "code/benchmarks/grouped_stream_sweep.py"),
         (ROOT / "reports/append_extension_to_final.py", "code/append_extension_to_final.py"),
         (ROOT / "reports/append_extension_to_talk.py", "code/append_extension_to_talk.py"),
         (ROOT / "reports/append_batch_to_final.py", "code/append_batch_to_final.py"),
@@ -219,6 +221,19 @@ def main():
             manifest.append(
                 add(ROOT / "reports/data" / version / name, f"{version}/{name}")
             )
+    for subdir in ("sift", "glove", "glove_high", "candor"):
+        for name in (
+            "grouped_stream_sweep_windows.csv",
+            "grouped_stream_sweep_summary.csv",
+            "grouped_stream_sweep_selected.csv",
+        ):
+            manifest.append(
+                add(
+                    ROOT / "reports/data/bench-v24" / subdir / name,
+                    f"bench_v24/{subdir}/{name}",
+                )
+            )
+    manifest.append(add(ROOT / "reports/data/bench-v24/README.md", "bench_v24/README.md"))
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))
     archive = shutil.make_archive(
         str(ROOT / "reports" / "SHIFT-ANN_Evidence"), "zip", root_dir=OUT
