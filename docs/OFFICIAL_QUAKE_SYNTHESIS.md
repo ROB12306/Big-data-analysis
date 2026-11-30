@@ -70,6 +70,8 @@ Quake, 200 exact-ground-truth queries:
 
 Finer partitions win at 10M, and APS 0.99 is competitive on the static set.
 This confirms the scale boundary: the 1M "2048 loses" result does not
-generalize. The pilot is static, so it does not test maintenance under drift;
-the 1M dynamic result remains the maintenance evidence. A 10M dynamic stream
-would need per-checkpoint live-set ground truth.
+generalize. The dynamic growth run (initial 9M, eight windows of 100k hotspot
+inserts, nlist 1024) adds the maintenance result: 171 splits and 163.12 s of
+maintenance CPU. APS 0.99 total CPU rises from 13.37 to 176.32 s (13.2x) and
+recall falls from 0.99625/0.993 to 0.99413/0.991; fixed 64 rises from 22.11 to
+182.39 s (8.2x) with no gain. At 10M, maintenance is not a close call.

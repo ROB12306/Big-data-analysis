@@ -276,6 +276,14 @@ at nlist 512. Finer partitions now pay for their extra centroids. The pilot is
 static, so it does not test maintenance; the 1M dynamic result remains the
 maintenance evidence. See `docs/SCALE_10M.md`.
 
+The 10M dynamic growth run closes that gap. Initial 9M, eight windows of 100k
+hotspot inserts, nlist 1024, max partition 12,000, official Quake maintenance:
+171 splits, nlist 1024 to 1195, 163.12 s maintenance CPU. APS 0.99 total CPU
+rises from 13.37 to 176.32 s (13.2x), and recall falls from 0.99625/0.993 to
+0.99413/0.991. Fixed 64 rises from 22.11 to 182.39 s (8.2x) with no gain.
+At 10M, maintenance is not a close call: it is 8-28x total CPU for zero or
+negative recall benefit. See `docs/SCALE_10M_DYNAMIC.md`.
+
 ## Implications for SHIFT-ANN
 
 1. Do not claim that maintenance is universally the lever. In batch mode, the

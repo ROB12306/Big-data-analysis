@@ -137,4 +137,8 @@ The execution and granularity analysis is in `docs/WHY_QUAKE_WINS.md` and
   0.9910 / 39.5 ms / 5.73 s; nlist 2048/128 is 0.9975 / 37.6 ms / 5.55 s;
   nlist 2048 APS 0.99 is 0.9965 / 33.9 ms / 3.11 s. The 1M "2048 loses"
   result is a small-scale artifact.
+- 10M dynamic growth (`bench-v34-sift10m-dynamic-maint`): 171 splits, 163.12 s
+  maintenance CPU. APS 0.99 total CPU 13.37 -> 176.32 s (13.2x), recall
+  0.99625/0.993 -> 0.99413/0.991. Fixed 64 22.11 -> 182.39 s (8.2x), no gain.
+  At 10M maintenance is 8-28x total CPU for zero/negative recall benefit.
 

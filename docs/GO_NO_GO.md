@@ -247,6 +247,12 @@ nlist 1024/64 is 0.9965 / 39.4 ms / 5.60 s versus 512/32 at 0.9910 / 39.5 ms /
 result is a small-scale artifact. The pilot is static; it does not test
 maintenance under drift.
 
+10M dynamic growth (`bench-v34-sift10m-dynamic-maint`): initial 9M, eight
+windows of 100k hotspot inserts, nlist 1024, 171 splits, 163.12 s maintenance
+CPU. APS 0.99 total CPU 13.37 -> 176.32 s (13.2x), recall 0.99625/0.993 ->
+0.99413/0.991. Fixed 64 total CPU 22.11 -> 182.39 s (8.2x), no gain. At 10M,
+maintenance is 8-28x total CPU for zero or negative recall benefit.
+
 ### Held-out seed 48
 
 The thresholds were frozen and seed 48 was used once, outside the tuning seeds:

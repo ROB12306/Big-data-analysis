@@ -1,0 +1,8 @@
+{
+  "initial": 9000000,
+  "windows": 8,
+  "inserts_per_window": 100000,
+  "queries_per_window": 100,
+  "nlist": 2048,
+  "threads": 4
+}

@@ -212,3 +212,10 @@ Quake. nlist 512/32: 0.9910 / 39.5 ms / 5.73 s. nlist 1024/64: 0.9965 /
 loses" result is a small-scale artifact. The pilot is static and does not test
 maintenance.
 
+10M dynamic growth (`bench-v34-sift10m-dynamic-maint`): initial 9M, 8 x 100k
+hotspot inserts, nlist 1024. Maintenance performs 171 splits and costs
+163.12 s. APS 0.99 total CPU 13.37 -> 176.32 s (13.2x), recall 0.99625/0.993
+-> 0.99413/0.991. Fixed 64 22.11 -> 182.39 s (8.2x), no gain. At 10M,
+maintenance is 8-28x total CPU for zero or negative recall benefit. The
+no-split control with nlist 2048/max 30000 is `bench-v34-sift10m-dynamic/`.
+
