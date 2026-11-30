@@ -56,3 +56,12 @@ total CPU. That is not a justified 99% SLO action.
 - Details: `docs/OFFICIAL_QUAKE_APS.md`,
   `docs/OFFICIAL_QUAKE_MAINTENANCE.md`,
   `docs/WHY_QUAKE_WINS.md`.
+
+## Scale-test data availability (2026-11-30)
+
+The 10M/100M extension is not run. The installed ANN-Benchmarks dataset list
+does not expose MSTuring10M; Quake's `MSTuring10m` and `Sift10m` loaders expect
+manual files from Big-ANN-Benchmarks and their `download()` methods are empty.
+The local disk has about 98 GB free, so storage is not the blocker; the missing
+piece is a source for the 10M vectors plus ground truth. The scale run should
+start only after that data source is chosen and verified.
