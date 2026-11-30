@@ -123,4 +123,9 @@ The execution and granularity analysis is in `docs/WHY_QUAKE_WINS.md` and
   multi-seed worst-window 0.99 target, SIFT S3 and CANDOR prefer nlist 1024 /
   nprobe 80, SIFT S5 stays at 512/48, and GloVe stays at 512/384. Quake's main
   dynamic results are on 12M-100M, where leaf lists are much larger.
+- Official Quake APS (`bench-v31*`) is a 90%-class controller. On SIFT S3/S5,
+  target 0.90 gives 0.93 recall at 12.5 partitions; target 0.99 gives 0.991
+  mean but 0.984-0.987 min at 28.7 partitions. On GloVe S3, target 0.99 scans
+  48.2 partitions and reaches only 0.826/0.744; fixed 256 reaches 0.986/0.980.
+  The geometric estimator under-scans high-dimensional GloVe by roughly 5x.
 

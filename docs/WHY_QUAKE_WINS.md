@@ -68,7 +68,8 @@ scans 48.2 partitions and reaches only 0.826 mean / 0.744 minimum; fixed 256
 reaches 0.986 / 0.980 at 256 partitions. The geometric cap model under-scans
 high-dimensional GloVe by roughly 5x. This is outside Quake's validated
 SIFT1M/12M regime and is a direct reason not to use APS as a general 99%
-controller.
+controller. GloVe S5 replicates: 0.827 / 0.750 at 48.2 partitions versus
+fixed 256 at 0.987 / 0.980.
 
 Our Python transfer of the same geometric model on flat IVF gives the same
 direction more starkly:

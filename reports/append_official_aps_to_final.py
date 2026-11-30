@@ -80,7 +80,8 @@ def main():
         "256 partitions and reaches 0.986 / 0.980. APS under-scans "
         "high-dimensional GloVe by roughly 5x; this is outside Quake's "
         "validated SIFT1M/12M regime. For GloVe, target-aware fixed probe "
-        "width is the safe action."
+        "width is the safe action. GloVe S5 replicates: 0.827 / 0.750 at 48.2 "
+        "partitions versus fixed 256 at 0.987 / 0.980."
     )
     doc.save(REPORT)
     subprocess.run(

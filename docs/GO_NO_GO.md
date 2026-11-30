@@ -214,6 +214,11 @@ partitions, 4.70 s CPU. Fixed 48 gives 0.9947 / 0.989 at 48 partitions, 6.40 s.
 APS 0.99 saves 27% CPU but does not guarantee the worst-window 99% target.
 This confirms on Quake's own code that APS is a 90%-class controller.
 
+Official Quake APS on GloVe S3: target 0.99 scans 48.2 partitions but reaches
+only 0.826 mean / 0.744 minimum; fixed 256 reaches 0.986 / 0.980 at 256
+partitions. The geometric model under-scans high-dimensional GloVe by roughly
+5x. APS is not a general 99% controller; GloVe needs target-aware fixed width.
+
 ### Held-out seed 48
 
 The thresholds were frozen and seed 48 was used once, outside the tuning seeds:

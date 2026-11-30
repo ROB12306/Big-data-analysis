@@ -174,3 +174,6 @@ GloVe (`bench-v31-glove/`): APS 0.99 scans 48.2 partitions but reaches only
 0.826 / 0.744; fixed 256 reaches 0.986 / 0.980 at 256 partitions. The
 geometric model under-scans high-dimensional GloVe by roughly 5x.
 
+GloVe S5 (`bench-v31-glove-s5/`) replicates: APS 0.99 is 0.827 / 0.750 at
+48.2 partitions; fixed 256 is 0.987 / 0.980 at 256 partitions.
+

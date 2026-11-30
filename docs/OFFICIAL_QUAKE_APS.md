@@ -86,6 +86,10 @@ not merely miscalibrated by a few points; it under-scans by roughly 5x on
 high-dimensional GloVe. The uniform-mass-within-cells assumption is much worse
 in GloVe than in SIFT.
 
+GloVe S5 replicates: APS 0.99 scans 48.2 partitions and reaches 0.827 mean /
+0.750 minimum; fixed 256 reaches 0.987 / 0.980 at 256 partitions. The failure
+is a property of the high-dimensional estimator, not of the S3 growth shape.
+
 This is the strongest evidence that APS is not a general 99% controller. Quake's
 paper validates APS mainly on SIFT1M and its 12M system workload; GloVe is
 outside that validated regime. For GloVe, a target-aware fixed probe width is
