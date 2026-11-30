@@ -81,7 +81,9 @@ def main():
         "high-dimensional GloVe by roughly 5x; this is outside Quake's "
         "validated SIFT1M/12M regime. For GloVe, target-aware fixed probe "
         "width is the safe action. GloVe S5 replicates: 0.827 / 0.750 at 48.2 "
-        "partitions versus fixed 256 at 0.987 / 0.980."
+        "partitions versus fixed 256 at 0.987 / 0.980. CANDOR is SIFT-like: "
+        "APS 0.99 is 0.9876 / 0.980 at 26.6 partitions; fixed 48 is 0.9962 / "
+        "0.990. It is a tail miss, not a GloVe-style under-scan."
     )
     doc.save(REPORT)
     subprocess.run(

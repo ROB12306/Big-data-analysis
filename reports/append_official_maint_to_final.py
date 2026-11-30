@@ -70,7 +70,10 @@ def main():
         "repair problem at 1M. Seed 45 replicates with 50 queries: S3 APS 0.99 "
         "changes +0.20 pp mean / -0.20 pp minimum at +225% CPU; S5 changes "
         "-0.02 pp mean / -0.60 pp minimum at +144% CPU. The minimum does not "
-        "consistently improve."
+        "consistently improve. CANDOR: 43 splits and 6.39 s; APS 0.99 changes "
+        "+0.02 pp mean / -0.20 pp minimum at +471% CPU; fixed 48 changes "
+        "+0.09 pp mean / +0.40 pp minimum at +333% CPU. Maintenance can lift "
+        "the fixed-probe CANDOR tail, but not cost-effectively."
     )
     doc.add_paragraph(
         "This is the direct 1M answer to the SHIFT question. Even Quake's own "

@@ -90,6 +90,23 @@ GloVe S5 replicates: APS 0.99 scans 48.2 partitions and reaches 0.827 mean /
 0.750 minimum; fixed 256 reaches 0.987 / 0.980 at 256 partitions. The failure
 is a property of the high-dimensional estimator, not of the S3 growth shape.
 
+## CANDOR-compatible protocol
+
+CANDOR (50K initial, then 900K sequential inserts, 50 evaluation queries per
+window) is SIFT-like:
+
+| Method | Recall mean/min | Partitions | p95 ms | CPU s |
+|---|---:|---:|---:|---:|
+| APS 0.90 | 0.9113 / 0.900 | 11.55 | 3.25 | 0.917 |
+| APS 0.99 | 0.9876 / 0.980 | 26.57 | 4.57 | 1.378 |
+| Fixed 32 | 0.9840 / 0.978 | 32.00 | 4.24 | 1.429 |
+| Fixed 48 | 0.9962 / 0.990 | 48.00 | 5.32 | 1.892 |
+| Fixed 64 | 0.9989 / 0.996 | 64.00 | 6.24 | 2.304 |
+
+APS 0.99 again misses the worst window (0.980) while fixed 48 meets it
+(0.990). APS saves 27% CPU against fixed 48 but does not replace the probe
+width. SIFT/CANDOR are tail misses; GloVe is a catastrophic under-scan.
+
 This is the strongest evidence that APS is not a general 99% controller. Quake's
 paper validates APS mainly on SIFT1M and its 12M system workload; GloVe is
 outside that validated regime. For GloVe, a target-aware fixed probe width is

@@ -32,6 +32,7 @@ def main():
         "S5 total CPU +83%; p95 5.30 -> 5.93 ms",
         "Even at 0.90: S3 total CPU +173%, +0.34 pp; S5 +130%, +0.43 pp",
         "Seed 45: S3 +0.20/-0.20 pp at +225% CPU; S5 -0.02/-0.60 pp at +144%",
+        "CANDOR: fixed 48 min 0.990 -> 0.994, but +333% total CPU",
         "Fixed 48: +0.05 pp mean, no min gain, +75% total CPU",
         "99% tail is a scan-width problem, not a repair problem at 1M",
         "Quake's 12M regime has larger imbalance; this is the scale boundary",

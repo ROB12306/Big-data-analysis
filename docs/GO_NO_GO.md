@@ -226,6 +226,12 @@ maintenance CPU. Recall changes +0.03 pp mean / -0.07 pp minimum; total CPU
 8.14 s (+83%). At 1M, even Quake's own maintenance is not worth its CPU under
 a 99% SLO.
 
+Official Quake APS on CANDOR: 0.99 target gives 0.9876 / 0.980 at 26.6
+partitions; fixed 48 gives 0.9962 / 0.990. It is a tail miss, not a GloVe-style
+under-scan. CANDOR maintenance: 43 splits, 6.39 s; APS 0.99 +0.02 pp mean /
+-0.20 pp min at +471% CPU; fixed 48 +0.09 pp mean / +0.40 pp min at +333% CPU.
+Maintenance can lift the fixed-probe CANDOR tail, but not cost-effectively.
+
 ### Held-out seed 48
 
 The thresholds were frozen and seed 48 was used once, outside the tuning seeds:

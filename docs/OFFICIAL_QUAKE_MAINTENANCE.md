@@ -40,6 +40,16 @@ S5 churn:
 | Fixed 48 frozen | 0.9942 / 0.9890 | 5.68 s | 0 | 5.68 s | 5.51 | 512 |
 | Fixed 48 maintained | 0.9950 / 0.9890 | 5.86 s | 3.61 s | 9.47 s | 5.41 | 531 |
 
+CANDOR-compatible protocol (50K initial, then 900K inserts; 50 evaluation
+queries per window):
+
+| Method | Recall mean/min | Query CPU | Maint. CPU | Total CPU | p95 ms | nlist |
+|---|---:|---:|---:|---:|---:|---:|
+| APS 0.99 frozen | 0.9876 / 0.980 | 1.38 s | 0 | 1.38 s | 4.57 | 512 |
+| APS 0.99 maintained | 0.9878 / 0.978 | 1.47 s | 6.39 s | 7.87 s | 5.19 | 538 |
+| Fixed 48 frozen | 0.9962 / 0.990 | 1.89 s | 0 | 1.89 s | 5.32 | 512 |
+| Fixed 48 maintained | 0.9971 / 0.994 | 1.78 s | 6.39 s | 8.18 s | 4.61 | 538 |
+
 ## Reading
 
 1. **S3 maintenance is not worth its cost.** It performs 23 splits, grows nlist
@@ -57,9 +67,16 @@ S5 churn:
 3. **Fixed 48 shows the same trade.** Recall changes by +0.05 pp mean with no
    minimum change; total CPU rises by 75%. Maintenance cannot replace the
    probe width needed for the 99% tail.
-4. **The 99% tail is a scan-width problem.** Even Quake's own maintenance does
-   not lift the worst window to 0.99 in these 1M streams. The binding action is
-   the APS estimate or the fixed probe width, not partition repair.
+4. **The 99% tail is usually a scan-width problem.** On SIFT/GloVe, Quake's own
+   maintenance does not lift the worst window to 0.99. On CANDOR fixed 48 it
+   does (0.990 to 0.994), but at 333% total CPU. The binding action is still the
+   APS estimate or the fixed probe width in the cost-effective regime.
+5. **Write-heavy CANDOR has a nuance, not a reversal.** Maintenance performs
+   43 splits and 17 deletes and adds 6.39 s. Under APS 0.99 it changes recall
+   by +0.02 pp mean / -0.20 pp minimum and total CPU rises 471%. Under fixed
+   48 it improves the minimum from 0.990 to 0.994 and p95 from 5.32 to 4.61 ms,
+   but total CPU rises 333%. Maintenance can help a fixed-probe tail on a
+   write-heavy stream, but not at a cost that a 99% SLO justifies.
 
 This is the direct empirical answer to the SHIFT-ANN question at 1M: adaptive
 maintenance is not worth its cost under a 99% SLO when the query path is

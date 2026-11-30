@@ -57,6 +57,12 @@ that is the scale boundary, not a contradiction of the paper. Seed 45
 replicates: S3 changes +0.20 pp mean / -0.20 pp minimum at +225% CPU; S5
 changes -0.02 pp mean / -0.60 pp minimum at +144% CPU.
 
+Write-heavy CANDOR is the one nuance: 43 splits and 6.39 s of maintenance.
+APS 0.99 changes +0.02 pp mean / -0.20 pp minimum at +471% CPU; fixed 48
+improves the minimum from 0.990 to 0.994 and p95 from 5.32 to 4.61 ms, but
+total CPU rises 333%. Maintenance can help a fixed-probe tail on a write-heavy
+stream, but not at a cost a 99% SLO justifies.
+
 ## 2. APS is a 90% target mechanism, not a 99% target mechanism
 
 The compiled official Quake library was run on the same SIFT S3 stream
@@ -84,6 +90,9 @@ high-dimensional GloVe by roughly 5x. This is outside Quake's validated
 SIFT1M/12M regime and is a direct reason not to use APS as a general 99%
 controller. GloVe S5 replicates: 0.827 / 0.750 at 48.2 partitions versus
 fixed 256 at 0.987 / 0.980.
+
+CANDOR is SIFT-like: APS 0.99 is 0.9876 / 0.980 at 26.6 partitions; fixed 48
+is 0.9962 / 0.990. It is a tail miss, not a catastrophic under-scan.
 
 Our Python transfer of the same geometric model on flat IVF gives the same
 direction more starkly:

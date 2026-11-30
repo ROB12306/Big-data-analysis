@@ -189,3 +189,9 @@ Seed 45 replication (`bench-v32-seed45-*`): S3 APS 0.99 +0.20 pp mean /
 -0.20 pp min at +225% CPU; S5 -0.02 pp mean / -0.60 pp min at +144% CPU.
 The minimum does not consistently improve.
 
+CANDOR (`bench-v31-candor/`, `bench-v32-candor/`): APS 0.99 is 0.9876 / 0.980
+at 26.6 partitions; fixed 48 is 0.9962 / 0.990. Maintenance: 43 splits and
+6.39 s; APS 0.99 +0.02 pp mean / -0.20 pp min at +471% CPU; fixed 48
++0.09 pp mean / +0.40 pp min at +333% CPU. It can lift the fixed-probe tail,
+but not cost-effectively.
+
