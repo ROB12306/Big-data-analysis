@@ -26,12 +26,12 @@ def main():
     frame = body.text_frame
     frame.word_wrap = True
     bullets = [
-        "SIFT S3 total CPU: 36.25 s vs 41.38 s (-12.4%), 733 vs 595 QPS",
-        "SIFT S5: 36.32 s vs 40.68 s (-10.7%), 777 vs 637 QPS",
-        "CANDOR: 47.90 s vs 44.50 s (+7.6%); search saves, insert assignment loses",
+        "Seed 48 S3: 36.25 vs 41.38 s (-12.4%), 733 vs 595 QPS",
+        "Seed 48 S5: 36.32 vs 40.68 s (-10.7%), 777 vs 637 QPS",
+        "CANDOR: 47.90 vs 44.50 s (+7.6%); search saves, insert assignment loses",
+        "Seeds 45-47: S3 -38.7%, S5 -32.7% total CPU vs PQ; maintenance <=0.092 s",
         "GloVe 512/384: 180.46/170.81 s total vs 239.00/228.65 s per-query",
-        "Maintenance: 5-7 repairs, 0.012-0.040 s, no recall change",
-        "The deployment decision must use the total CPU ledger",
+        "Deployment decision must use the total CPU ledger",
     ]
     for index, text in enumerate(bullets):
         paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()

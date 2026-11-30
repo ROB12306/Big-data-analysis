@@ -66,6 +66,17 @@ def main():
         "s on SIFT/GloVe and none on CANDOR; no recall changes. The batch lever "
         "remains execution plus probe width, not repair."
     )
+    doc.add_paragraph(
+        "Multi-seed batch check. SIFT seeds 45-47 and CANDOR seeds 45-46 "
+        "confirm the direction. SIFT S3: GQ-target 0.9967 / 113.88 s total / "
+        "698 QPS versus PQ-base 0.9006 / 185.65 s / 352 QPS. SIFT S5: 0.9966 "
+        "/ 109.92 s / 761 versus 0.8987 / 163.33 s / 415. CANDOR: 0.9960 / "
+        "98.73 s / 899 versus 0.9522 / 145.47 s / 367. Maintenance triggers "
+        "14 and 17 repairs on SIFT (0.044 and 0.092 s across three seeds) and "
+        "none on CANDOR; no recall changes. GQ-target cuts total CPU by 32-39% "
+        "and roughly doubles QPS. The multi-seed batch confirms that execution "
+        "and probe width, not repair, are the binding actions."
+    )
     doc.save(REPORT)
     subprocess.run(
         [

@@ -55,11 +55,27 @@ deployment choice is 512/64.
 
 ## Limits
 
-- Seed 48 only for this batch table. The SIFT/CANDOR granularity claim is
-  cross-checked on seeds 45-47/45-46 in `docs/PARTITION_GRANULARITY.md`; GloVe
-  remains single-seed.
+- The detailed table is seed 48; the multi-seed check below covers SIFT
+  seeds 45-47 and CANDOR seeds 45-46. GloVe remains single-seed.
 - CANDOR uses the compatible protocol, not the official PyCANDY harness.
 - Grouped runs report recall, total CPU and QPS; per-query P95 is not defined.
+
+## Multi-seed batch check
+
+The same comparison was repeated on SIFT seeds 45-47 and CANDOR seeds 45-46
+with `PQ-base`, `GQ-target` and `GQ-target-Router`. CPU is summed over seeds;
+recall and QPS are means.
+
+| Workload | PQ-base recall / CPU / QPS | GQ-target | GQ-target-Router | Maint. calls / CPU |
+|---|---:|---:|---:|---:|
+| SIFT S3 | 0.9006 / 185.65 s / 352 | 0.9967 / 113.88 s / 698 | 0.9967 / 112.59 s / 706 | 14 / 0.044 s |
+| SIFT S5 | 0.8987 / 163.33 s / 415 | 0.9966 / 109.92 s / 761 | 0.9966 / 110.40 s / 758 | 17 / 0.092 s |
+| CANDOR | 0.9522 / 145.47 s / 367 | 0.9960 / 98.73 s / 899 | 0.9960 / 97.75 s / 914 | 0 / 0 s |
+
+The direction holds on every seed. `GQ-target` cuts total CPU by 32-39% and
+roughly doubles QPS; minimum-window recall stays at 0.991-0.994. Maintenance
+costs at most 0.092 s across three seeds and never changes recall. In the
+multi-seed batch, repair is a no-op relative to execution and probe width.
 
 ## Evidence
 

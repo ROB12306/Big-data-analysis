@@ -150,3 +150,11 @@ assignment grows, so CANDOR stays at 512/64. GloVe 512/384 is 180.46/170.81 s
 total vs 239.00/228.65 s for the per-query base. Maintenance triggers 5-7
 small repairs on SIFT/GloVe and none on CANDOR, with no recall change.
 
+### Multi-seed robust batch (`bench-v30-sift/`, `bench-v30-candor/`)
+
+SIFT seeds 45-47 and CANDOR seeds 45-46: GQ-target SIFT S3 is 0.9967 /
+113.88 s / 698 QPS versus PQ-base 0.9006 / 185.65 s / 352; S5 is 0.9966 /
+109.92 s / 761 versus 0.8987 / 163.33 s / 415; CANDOR is 0.9960 / 98.73 s /
+899 versus 0.9522 / 145.47 s / 367. Maintenance is 14/17 repairs of
+0.044/0.092 s on SIFT and zero on CANDOR, with no recall change.
+

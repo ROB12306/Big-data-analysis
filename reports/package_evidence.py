@@ -105,6 +105,8 @@ def main():
         (ROOT / "reports/data/bench-v27-multiseed/selection_total_099.csv", "bench_v27/multiseed_selection_total_099.csv"),
         (ROOT / "reports/data/bench-v28/batch_stream_summary.csv", "bench_v28/batch_stream_summary.csv"),
         (ROOT / "reports/data/bench-v28-glove/batch_stream_summary.csv", "bench_v28/glove_batch_stream_summary.csv"),
+        (ROOT / "reports/data/bench-v30-sift/batch_stream_summary.csv", "bench_v30/sift_batch_stream_summary.csv"),
+        (ROOT / "reports/data/bench-v30-candor/batch_stream_summary.csv", "bench_v30/candor_batch_stream_summary.csv"),
         (ROOT / "reports/append_extension_to_final.py", "code/append_extension_to_final.py"),
         (ROOT / "reports/append_extension_to_talk.py", "code/append_extension_to_talk.py"),
         (ROOT / "reports/append_batch_to_final.py", "code/append_batch_to_final.py"),

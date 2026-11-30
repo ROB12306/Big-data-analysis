@@ -41,6 +41,8 @@ grouped CPU values use the row-wise merge and must not be mixed with
 | `data/bench-v27-multiseed/` | SIFT/CANDOR multi-seed robust selection |
 | `data/bench-v28/` | Robust batch deployment, SIFT/CANDOR |
 | `data/bench-v28-glove/` | Robust batch deployment, GloVe |
+| `data/bench-v30-sift/` | Multi-seed robust batch, SIFT |
+| `data/bench-v30-candor/` | Multi-seed robust batch, CANDOR |
 
 Final held-out run: `results/final-writegate2`  
 Test query pool, workload seeds 45–47, SIFT1M, exact live-set Top-10.

@@ -1,0 +1,4 @@
+dataset,scenario,method,recall_mean,recall_min,total_cpu_s,search_cpu_s,maintenance_cpu_s,qps_mean,p95_median,maintenance_calls
+candor,CANDOR,GQ-target,0.996,0.991,98.733942054,44.024571788,0.0,899.3780473243007,,0
+candor,CANDOR,GQ-target-Router,0.996,0.991,97.75260384,43.989152046,0.0,914.1412624191985,,0
+candor,CANDOR,PQ-base,0.9522222222222223,0.907,145.46899903599999,101.618522714,0.0,366.8576851104669,4.895170225000001,0

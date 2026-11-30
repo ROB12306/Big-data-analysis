@@ -203,6 +203,11 @@ SIFT S3 keeps a granularity win: nlist 1024/nprobe 80 is 109.63 s total versus
 but raises insert-assignment CPU from 41.96 to 52.25 s, so total CPU is 6.7%
 worse. This is the current deployment boundary.
 
+Multi-seed batch check: SIFT S3 GQ-target is 113.88 s total versus 185.65 s
+for PQ-base (-38.7%); S5 is 109.92 versus 163.33 s (-32.7%); CANDOR is 98.73
+versus 145.47 s (-32.1%). Maintenance costs at most 0.092 s across three seeds
+and changes no recall. Execution plus probe width remains the binding action.
+
 ### Held-out seed 48
 
 The thresholds were frozen and seed 48 was used once, outside the tuning seeds:
