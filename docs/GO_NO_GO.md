@@ -185,6 +185,10 @@ is 48 on SIFT, 48 on CANDOR, and 256 on GloVe. GloVe nprobe 128/160 gives
 0.9537/0.9705 and is not a 0.99-target solution. GloVe 256 still uses 166.6 s
 search CPU versus 664.3 s for per-query base.
 
+S1/S2 target sweep: SIFT S1/S2 need nprobe 40; GloVe S1 needs 192 and GloVe
+S2 needs 256. The minimum probe is workload-dependent, so a fixed GQ-high is a
+baseline, not a tuned deployment policy.
+
 ### Held-out seed 48
 
 The thresholds were frozen and seed 48 was used once, outside the tuning seeds:

@@ -28,6 +28,7 @@
 | `data/bench-v22/` | S1/S2 batch boundary validation |
 | `data/bench-v23/` | CANDOR batch seed 48 |
 | `data/bench-v24/` | Minimum grouped nprobe for 0.99 recall target |
+| `data/bench-v25/` | S1/S2 target-0.99 nprobe sweep |
 
 Final held-out run: `results/final-writegate2`  
 Test query pool, workload seeds 45–47, SIFT1M, exact live-set Top-10.

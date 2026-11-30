@@ -118,3 +118,8 @@ result in the project.
 Minimum grouped nprobe for worst-window Recall@10 >= 0.99: SIFT 48, CANDOR 48,
 GloVe 256. GloVe 128/160 is 0.9537/0.9705, not a 0.99-target solution.
 
+### S1/S2 target sweep (`bench-v25/`)
+
+SIFT S1/S2 need 40; GloVe S1 needs 192; GloVe S2 needs 256. The minimum probe is
+workload-dependent.
+

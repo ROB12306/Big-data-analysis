@@ -234,6 +234,19 @@ def main():
                 )
             )
     manifest.append(add(ROOT / "reports/data/bench-v24/README.md", "bench_v24/README.md"))
+    for subdir in ("sift", "glove"):
+        for name in (
+            "grouped_stream_sweep_windows.csv",
+            "grouped_stream_sweep_summary.csv",
+            "grouped_stream_sweep_selected.csv",
+        ):
+            manifest.append(
+                add(
+                    ROOT / "reports/data/bench-v25" / subdir / name,
+                    f"bench_v25/{subdir}/{name}",
+                )
+            )
+    manifest.append(add(ROOT / "reports/data/bench-v25/README.md", "bench_v25/README.md"))
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))
     archive = shutil.make_archive(
         str(ROOT / "reports" / "SHIFT-ANN_Evidence"), "zip", root_dir=OUT

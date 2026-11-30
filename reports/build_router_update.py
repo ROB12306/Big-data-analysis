@@ -288,6 +288,11 @@ def build_docx(aggregate, paired, heldout, closed, grouped, frontier, batch):
         "solutions. GloVe 256 still uses 166.6 s search CPU versus 664.3 s for "
         "the per-query base."
     )
+    doc.add_paragraph(
+        "S1/S2 minimum probes are workload-dependent as well: SIFT S1/S2 need "
+        "40, GloVe S1 needs 192 and GloVe S2 needs 256. The correct deployment "
+        "policy is target-aware, not a single fixed nprobe."
+    )
 
     path = OUT / "SHIFT-ANN_Router_Update_Report.docx"
     doc.save(path)

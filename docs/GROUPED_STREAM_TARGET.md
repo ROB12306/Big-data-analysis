@@ -36,7 +36,21 @@ GloVe intermediate points:
 - The correct batch baseline should be stated with its target: GQ-high is a
   stronger fixed baseline, while GQ-target-99 is the minimum-probe solution.
 
-## Limitation
+## Complete minimum-nprobe map
 
-This is a held-out seed 48 sweep. S1/S2 were evaluated at fixed high nprobe but
-not separately swept for the 0.99 target.
+S1/S2 were swept separately:
+
+| Dataset | Scenario | nprobe | Recall mean/min | Search CPU s |
+|---|---|---:|---:|---:|
+| SIFT | S1 | 40 | 0.9961 / 0.994 | 33.69 |
+| SIFT | S2 | 40 | 0.9939 / 0.991 | 29.65 |
+| SIFT | S3/S5 | 48 | 0.9959/0.9963 | 36.43/34.72 |
+| GloVe | S1 | 192 | 0.9921 / 0.990 | 133.01 |
+| GloVe | S2 | 256 | 0.9943 / 0.992 | 156.88 |
+| GloVe | S3/S5 | 256 | 0.9911/0.9909 | 166.60/159.87 |
+| CANDOR | CANDOR | 48 | 0.9957 / 0.993 | 24.12 |
+
+The minimum probe is workload-dependent. SIFT S1/S2 can use 40; S3/S5 need 48.
+GloVe S1 can use 192; S2/S3/S5 need 256.
+
+This is a held-out seed 48 sweep.
