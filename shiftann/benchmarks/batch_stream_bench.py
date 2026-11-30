@@ -81,6 +81,10 @@ def high_probe(dataset: str) -> int:
     return {"sift": 48, "glove": 128, "candor": 48}[dataset]
 
 
+def low_probe(dataset: str) -> int:
+    return {"sift": 32, "glove": 128, "candor": 40}[dataset]
+
+
 def run_one(
     workload,
     truth,
@@ -286,6 +290,8 @@ def main() -> None:
             ("GQ-base", "grouped", base_probe(dataset), "Frozen"),
             ("GQ-high", "grouped", high_probe(dataset), "Frozen"),
             ("GQ-high-Router", "grouped", high_probe(dataset), "SHIFT-Router"),
+            ("GQ-low", "grouped", low_probe(dataset), "Frozen"),
+            ("GQ-low-Router", "grouped", low_probe(dataset), "SHIFT-Router"),
         ]
         variants = [item for item in variants if item[0] in args.variants]
         for method_name, mode, nprobe, maintenance in variants:

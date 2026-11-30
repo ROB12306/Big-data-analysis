@@ -293,6 +293,12 @@ def build_docx(aggregate, paired, heldout, closed, grouped, frontier, batch):
         "40, GloVe S1 needs 192 and GloVe S2 needs 256. The correct deployment "
         "policy is target-aware, not a single fixed nprobe."
     )
+    doc.add_paragraph(
+        "Maintenance cannot replace missing probes. GQ-low SIFT S3/S5 is "
+        "0.9878/0.9876 and GloVe is 0.9537/0.9535; adding Router maintenance "
+        "changes no recall and costs only 0.008-0.023 s. The target-aware "
+        "nprobe is necessary."
+    )
 
     path = OUT / "SHIFT-ANN_Router_Update_Report.docx"
     doc.save(path)

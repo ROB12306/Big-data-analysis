@@ -189,6 +189,11 @@ S1/S2 target sweep: SIFT S1/S2 need nprobe 40; GloVe S1 needs 192 and GloVe
 S2 needs 256. The minimum probe is workload-dependent, so a fixed GQ-high is a
 baseline, not a tuned deployment policy.
 
+Maintenance cannot replace missing probes in batch mode. GQ-low SIFT S3/S5 is
+0.9878/0.9876 and GloVe S3/S5 is 0.9537/0.9535; adding Router maintenance
+changes no recall and costs only 0.008-0.023 s. The target-aware nprobe is
+necessary.
+
 ### Held-out seed 48
 
 The thresholds were frozen and seed 48 was used once, outside the tuning seeds:

@@ -247,6 +247,9 @@ def main():
                 )
             )
     manifest.append(add(ROOT / "reports/data/bench-v25/README.md", "bench_v25/README.md"))
+    for name in ("batch_stream_windows.csv", "batch_stream_summary.csv", "manifest.json"):
+        manifest.append(add(ROOT / "reports/data/bench-v26/main" / name, f"bench_v26/{name}"))
+    manifest.append(add(ROOT / "reports/data/bench-v26/README.md", "bench_v26/README.md"))
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))
     archive = shutil.make_archive(
         str(ROOT / "reports" / "SHIFT-ANN_Evidence"), "zip", root_dir=OUT

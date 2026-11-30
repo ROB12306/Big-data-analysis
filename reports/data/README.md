@@ -123,3 +123,8 @@ GloVe 256. GloVe 128/160 is 0.9537/0.9705, not a 0.99-target solution.
 SIFT S1/S2 need 40; GloVe S1 needs 192; GloVe S2 needs 256. The minimum probe is
 workload-dependent.
 
+### Batch low-probe + maintenance (`bench-v26/`)
+
+Maintenance cannot replace probes. GQ-low SIFT is 0.9878/0.9876 and GloVe is
+0.9537/0.9535; adding Router maintenance changes no recall.
+

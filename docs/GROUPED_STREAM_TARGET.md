@@ -54,3 +54,18 @@ The minimum probe is workload-dependent. SIFT S1/S2 can use 40; S3/S5 need 48.
 GloVe S1 can use 192; S2/S3/S5 need 256.
 
 This is a held-out seed 48 sweep.
+
+## Can maintenance replace missing probes?
+
+No. We compared grouped low-nprobe with and without Router maintenance:
+
+| Dataset | Scenario | GQ-low | GQ-low + Router |
+|---|---|---:|---:|
+| SIFT | S3 | 0.9878 / 32.98 s | 0.9878 / 32.88 s |
+| SIFT | S5 | 0.9876 / 33.01 s | 0.9876 / 33.01 s |
+| GloVe | S3 | 0.9537 / 96.96 s | 0.9537 / 97.06 s |
+| GloVe | S5 | 0.9535 / 94.63 s | 0.9535 / 94.82 s |
+
+The maintenance actions trigger but cost only 0.008-0.023 s and produce no
+recall change. In batch mode, the dominant action is probing enough partitions,
+not repairing the index.
