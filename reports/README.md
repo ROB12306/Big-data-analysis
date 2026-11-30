@@ -2,9 +2,9 @@
 
 | File | Purpose |
 |---|---|
-| `SHIFT-ANN_Final_Report.pdf` | 14-page English final report |
+| `SHIFT-ANN_Final_Report.pdf` | 15-page English final report |
 | `SHIFT-ANN_Final_Report.docx` | Editable report source |
-| `SHIFT-ANN_Final_Talk.pdf` | 20-slide presentation |
+| `SHIFT-ANN_Final_Talk.pdf` | 21-slide presentation |
 | `SHIFT-ANN_Final_Talk.pptx` | Editable presentation source |
 | `SHIFT-ANN_Benchmark_Extension_Report.pdf` | 3-page English extension report with external baselines and three benchmarks |
 | `SHIFT-ANN_Benchmark_Extension_Report.docx` | Editable extension report source |
