@@ -1,0 +1,73 @@
+# Official Quake Maintenance at 1M: Cost Versus Benefit
+
+Date: 2026-11-30
+
+This experiment asks the SHIFT question directly on Quake's own compiled
+system: at 1M vectors, what does Quake's maintenance buy under its own APS and
+fixed-probe searches, and what does it cost?
+
+## Protocol
+
+- Official Quake, SIFT1M S3/S5, seed 48, 12 windows, nlist 512, 4 threads.
+- Maintenance policy: window size 1200, min partition 100, max partition 3000.
+- Maintenance is called once per window after inserts/deletes and before
+  queries. Query CPU is measured per variant; maintenance CPU is measured once
+  and must be added once to the total.
+- 100 evaluation queries per window with exact live-set truth.
+- Frozen runs are the same index without the maintenance call.
+
+## Results
+
+S3 growth:
+
+| Method | Recall mean/min | Query CPU | Maint. CPU | Total CPU | p95 ms | nlist |
+|---|---:|---:|---:|---:|---:|---:|
+| APS 0.99 frozen | 0.9911 / 0.9867 | 4.70 s | 0 | 4.70 s | 5.83 | 512 |
+| APS 0.99 maintained | 0.9914 / 0.9860 | 4.57 s | 5.17 s | 9.73 s | 6.06 | 535 |
+| Fixed 48 frozen | 0.9947 / 0.989 | 6.40 s | 0 | 6.40 s | 5.93 | 512 |
+| Fixed 48 maintained | 0.9952 / 0.989 | 6.04 s | 5.17 s | 11.20 s | 5.57 | 535 |
+
+S5 churn:
+
+| Method | Recall mean/min | Query CPU | Maint. CPU | Total CPU | p95 ms | nlist |
+|---|---:|---:|---:|---:|---:|---:|
+| APS 0.99 frozen | 0.9903 / 0.9840 | 4.46 s | 0 | 4.46 s | 5.30 | 512 |
+| APS 0.99 maintained | 0.9923 / 0.9850 | 4.53 s | 3.61 s | 8.14 s | 5.93 | 531 |
+| Fixed 48 frozen | 0.9942 / 0.9890 | 5.68 s | 0 | 5.68 s | 5.51 | 512 |
+| Fixed 48 maintained | 0.9950 / 0.9890 | 5.86 s | 3.61 s | 9.47 s | 5.41 | 531 |
+
+## Reading
+
+1. **S3 maintenance is not worth its cost.** It performs 23 splits, grows nlist
+   by 4.5%, and adds 5.17 s of maintenance CPU. APS 0.99 recall changes by
+   +0.03 pp mean and -0.07 pp minimum; total CPU rises from 4.70 to 9.73 s
+   (+107%), and p95 rises from 5.83 to 6.06 ms.
+2. **S5 maintenance is slightly better but still not a 99% fix.** It performs
+   19 splits and adds 3.61 s. APS 0.99 recall improves by +0.20 pp mean and
+   +0.10 pp minimum, but the minimum is still 0.985, total CPU rises from 4.46
+   to 8.14 s (+83%), and p95 rises from 5.30 to 5.93 ms.
+3. **Fixed 48 shows the same trade.** Recall changes by +0.05 pp mean with no
+   minimum change; total CPU rises by 75%. Maintenance cannot replace the
+   probe width needed for the 99% tail.
+4. **The 99% tail is a scan-width problem.** Even Quake's own maintenance does
+   not lift the worst window to 0.99 in these 1M streams. The binding action is
+   the APS estimate or the fixed probe width, not partition repair.
+
+This is the direct empirical answer to the SHIFT-ANN question at 1M: adaptive
+maintenance is not worth its cost under a 99% SLO when the query path is
+already using a target-aware scan. The paper's 12M workload may differ because
+partition imbalance and leaf sizes are larger; that is the scale boundary.
+
+## Limits
+
+- One seed, one dataset, 1M vectors; default Quake policy, not tuned.
+- Maintenance CPU is measured once per window and added once; query variants
+  do not each pay it.
+- The index is single-level in the SHIFT sense; Quake's internal hierarchy is
+  present.
+- Latency includes Python binding overhead.
+
+## Evidence
+
+- `reports/data/bench-v32-s3/official_quake_windows.csv`
+- `reports/data/bench-v32-s5/official_quake_windows.csv`

@@ -219,6 +219,13 @@ only 0.826 mean / 0.744 minimum; fixed 256 reaches 0.986 / 0.980 at 256
 partitions. The geometric model under-scans high-dimensional GloVe by roughly
 5x. APS is not a general 99% controller; GloVe needs target-aware fixed width.
 
+Official Quake maintenance, S3, APS 0.99: 23 splits, nlist 512 -> 535, 5.17 s
+maintenance CPU. Recall changes +0.03 pp mean / -0.07 pp minimum; total CPU
+4.70 -> 9.73 s (+107%), p95 5.83 -> 6.06 ms. S5: 19 splits, 3.61 s, recall
++0.20 pp mean / +0.10 pp minimum (minimum still 0.985), total CPU 4.46 ->
+8.14 s (+83%). At 1M, even Quake's own maintenance is not worth its CPU under
+a 99% SLO.
+
 ### Held-out seed 48
 
 The thresholds were frozen and seed 48 was used once, outside the tuning seeds:

@@ -2,9 +2,9 @@
 
 | File | Purpose |
 |---|---|
-| `SHIFT-ANN_Final_Report.pdf` | 13-page English final report |
+| `SHIFT-ANN_Final_Report.pdf` | 14-page English final report |
 | `SHIFT-ANN_Final_Report.docx` | Editable report source |
-| `SHIFT-ANN_Final_Talk.pdf` | 19-slide presentation |
+| `SHIFT-ANN_Final_Talk.pdf` | 20-slide presentation |
 | `SHIFT-ANN_Final_Talk.pptx` | Editable presentation source |
 | `SHIFT-ANN_Benchmark_Extension_Report.pdf` | 3-page English extension report with external baselines and three benchmarks |
 | `SHIFT-ANN_Benchmark_Extension_Report.docx` | Editable extension report source |
@@ -47,6 +47,8 @@ grouped CPU values use the row-wise merge and must not be mixed with
 | `data/bench-v31-s5/` | Official Quake APS on the S5 churn stream |
 | `data/bench-v31-glove/` | Official Quake APS on GloVe |
 | `data/bench-v31-glove-s5/` | Official Quake APS on GloVe S5 |
+| `data/bench-v32-s3/` | Official Quake maintenance vs frozen, S3 |
+| `data/bench-v32-s5/` | Official Quake maintenance vs frozen, S5 |
 
 Final held-out run: `results/final-writegate2`  
 Test query pool, workload seeds 45–47, SIFT1M, exact live-set Top-10.

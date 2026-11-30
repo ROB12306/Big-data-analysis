@@ -128,4 +128,8 @@ The execution and granularity analysis is in `docs/WHY_QUAKE_WINS.md` and
   mean but 0.984-0.987 min at 28.7 partitions. On GloVe S3, target 0.99 scans
   48.2 partitions and reaches only 0.826/0.744; fixed 256 reaches 0.986/0.980.
   The geometric estimator under-scans high-dimensional GloVe by roughly 5x.
+- Official Quake maintenance at 1M (`bench-v32*`) does not rescue the 99%
+  tail: S3 does 23 splits and adds 5.17 s for +0.03 pp mean / -0.07 pp min;
+  S5 does 19 splits and adds 3.61 s for +0.20/+0.10 pp, but the minimum is
+  still 0.985. Total CPU rises 83-107%. The 99% tail is a scan-width problem.
 

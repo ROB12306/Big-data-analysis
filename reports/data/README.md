@@ -177,3 +177,11 @@ geometric model under-scans high-dimensional GloVe by roughly 5x.
 GloVe S5 (`bench-v31-glove-s5/`) replicates: APS 0.99 is 0.827 / 0.750 at
 48.2 partitions; fixed 256 is 0.987 / 0.980 at 256 partitions.
 
+### Official Quake maintenance (`bench-v32-s3/`, `bench-v32-s5/`)
+
+S3: 23 splits, nlist 512 -> 535, 5.17 s maintenance CPU. APS 0.99 recall
++0.03 pp mean / -0.07 pp min; total CPU 4.70 -> 9.73 s (+107%), p95 5.83 ->
+6.06 ms. S5: 19 splits, 3.61 s; recall +0.20 pp mean / +0.10 pp min (min still
+0.985), total CPU 4.46 -> 8.14 s (+83%). At 1M, even Quake's own maintenance
+does not fix the 99% tail and is not worth its CPU.
+

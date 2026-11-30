@@ -43,6 +43,16 @@ nothing is done. Our S3/S5 streams create only moderate imbalance
 (`size_cv` around 0.25-0.38 at base nprobe), and a grouped scan at target width
 does not put the maintenance term on the critical path.
 
+The same is true when Quake's own compiled maintenance is enabled at 1M. On
+S3 it performs 23 splits, grows nlist 512 to 535, and adds 5.17 s of maintenance
+CPU. APS 0.99 recall changes by +0.03 pp mean and -0.07 pp minimum; total CPU
+rises from 4.70 to 9.73 s (+107%) and p95 from 5.83 to 6.06 ms. On S5 it
+performs 19 splits and adds 3.61 s; recall improves by +0.20 pp mean and
++0.10 pp minimum, but the minimum is still 0.985 and total CPU rises from
+4.46 to 8.14 s (+83%). At 1M, even Quake's own maintenance is not worth its
+CPU under a 99% SLO. The paper's 12M regime has larger imbalance and leaves;
+that is the scale boundary, not a contradiction of the paper.
+
 ## 2. APS is a 90% target mechanism, not a 99% target mechanism
 
 The compiled official Quake library was run on the same SIFT S3 stream
@@ -262,4 +272,5 @@ reducing the candidate fraction enough to pay for itself.
   (held-out Router), `bench-v17/` (same-nprobe grouped scan), `bench-v19/` to
   `bench-v26/` (batch and target sweeps), `bench-v27*/` (granularity and
   vectorised merge), `bench-v28*/` (robust batch deployment with update cost),
-  `bench-v31/` (official Quake APS at 0.90/0.95/0.99).
+  `bench-v31*/` (official Quake APS at 0.90/0.95/0.99, SIFT/GloVe),
+  `bench-v32*/` (official Quake maintenance versus frozen, S3/S5).

@@ -42,6 +42,7 @@ def main() -> None:
     parser.add_argument("--nprobes", default="8,10,12,16,24,32,48,64")
     parser.add_argument("--targets", default="0.90,0.95,0.99")
     parser.add_argument("--aps-nprobe", type=int, default=8)
+    parser.add_argument("--maintenance", action="store_true")
     parser.add_argument("--cache-root", default="results/_cache/official-quake")
     args = parser.parse_args()
 
@@ -94,6 +95,17 @@ def main() -> None:
             )
         if len(event.delete_ids):
             backend.remove(event.delete_ids.astype(np.int64))
+        maintenance_cpu = 0.0
+        maintenance_calls = 0
+        n_splits = 0
+        n_deletes = 0
+        if args.maintenance and event.window > 0:
+            start = process_time_ns()
+            info = backend.maintenance()
+            maintenance_cpu = (process_time_ns() - start) / 1e9
+            maintenance_calls = 1
+            n_splits = int(info.n_splits)
+            n_deletes = int(info.n_deletes)
         query_rows = event.eval_rows[: args.queries]
         if event.window == 0 or len(query_rows) == 0:
             continue
@@ -137,6 +149,11 @@ def main() -> None:
                         np.mean(result.partitions_scanned)
                     ),
                     "queries": len(query_rows),
+                    "maintenance": bool(args.maintenance),
+                    "maintenance_cpu_s": maintenance_cpu,
+                    "maintenance_calls": maintenance_calls,
+                    "n_splits": n_splits,
+                    "n_deletes": n_deletes,
                     "build_cpu_s": build_cpu,
                     "build_wall_ms": build_wall,
                 }
