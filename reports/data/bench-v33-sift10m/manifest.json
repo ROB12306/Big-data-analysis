@@ -1,0 +1,6 @@
+{
+  "nlist": 512,
+  "threads": 4,
+  "queries": 200,
+  "base": 10000000
+}

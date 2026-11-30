@@ -57,11 +57,19 @@ total CPU. That is not a justified 99% SLO action.
   `docs/OFFICIAL_QUAKE_MAINTENANCE.md`,
   `docs/WHY_QUAKE_WINS.md`.
 
-## Scale-test data availability (2026-11-30)
+## 10M static pilot (2026-11-30)
 
-The 10M/100M extension is not run. The installed ANN-Benchmarks dataset list
-does not expose MSTuring10M; Quake's `MSTuring10m` and `Sift10m` loaders expect
-manual files from Big-ANN-Benchmarks and their `download()` methods are empty.
-The local disk has about 98 GB free, so storage is not the blocker; the missing
-piece is a source for the 10M vectors plus ground truth. The scale run should
-start only after that data source is chosen and verified.
+The 10M static pilot is now run on the HuggingFace SIFT10M dataset
+(`Nanvivi/sift10m-modify`, verified SHA-256; `docs/SCALE_10M.md`). Official
+Quake, 200 exact-ground-truth queries:
+
+- nlist 1024/64: 0.9965 recall, 39.4 ms p95, 5.60 s query CPU.
+- nlist 2048/128: 0.9975, 37.6 ms, 5.55 s.
+- nlist 2048 APS 0.99: 0.9965, 33.9 ms, 3.11 s.
+- nlist 512/32: 0.9910, 39.5 ms, 5.73 s.
+
+Finer partitions win at 10M, and APS 0.99 is competitive on the static set.
+This confirms the scale boundary: the 1M "2048 loses" result does not
+generalize. The pilot is static, so it does not test maintenance under drift;
+the 1M dynamic result remains the maintenance evidence. A 10M dynamic stream
+would need per-checkpoint live-set ground truth.

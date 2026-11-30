@@ -2,9 +2,9 @@
 
 | File | Purpose |
 |---|---|
-| `SHIFT-ANN_Final_Report.pdf` | 15-page English final report |
+| `SHIFT-ANN_Final_Report.pdf` | 16-page English final report |
 | `SHIFT-ANN_Final_Report.docx` | Editable report source |
-| `SHIFT-ANN_Final_Talk.pdf` | 21-slide presentation |
+| `SHIFT-ANN_Final_Talk.pdf` | 22-slide presentation |
 | `SHIFT-ANN_Final_Talk.pptx` | Editable presentation source |
 | `SHIFT-ANN_Benchmark_Extension_Report.pdf` | 3-page English extension report with external baselines and three benchmarks |
 | `SHIFT-ANN_Benchmark_Extension_Report.docx` | Editable extension report source |
@@ -59,6 +59,9 @@ grouped CPU values use the row-wise merge and must not be mixed with
 | `data/bench-v32-seed46-*` | Official Quake maintenance seed 46 replication |
 | `data/bench-v31-candor-seed46/` | Official Quake APS on CANDOR seed 46 |
 | `data/bench-v32-candor-seed46/` | Official Quake maintenance on CANDOR seed 46 |
+| `data/bench-v33-sift10m/` | SIFT10M static pilot, nlist 512 |
+| `data/bench-v33-sift10m-nlist1024/` | SIFT10M static pilot, nlist 1024 |
+| `data/bench-v33-sift10m-nlist2048/` | SIFT10M static pilot, nlist 2048 |
 
 Final held-out run: `results/final-writegate2`  
 Test query pool, workload seeds 45–47, SIFT1M, exact live-set Top-10.

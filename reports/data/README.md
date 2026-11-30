@@ -203,3 +203,12 @@ GloVe maintenance (`bench-v32-glove-s3/`, `bench-v32-glove-s5/`): 48/38 splits,
 min drops 0.6-1.0 pp. Total CPU rises 1.3-4.2x; maintenance cannot fix the
 geometric under-scan.
 
+### SIFT10M static pilot (`bench-v33-sift10m*`)
+
+HuggingFace `Nanvivi/sift10m-modify`, 10M x 128, 200 exact queries, official
+Quake. nlist 512/32: 0.9910 / 39.5 ms / 5.73 s. nlist 1024/64: 0.9965 /
+39.4 ms / 5.60 s. nlist 2048/128: 0.9975 / 37.6 ms / 5.55 s. nlist 2048 APS
+0.99: 0.9965 / 33.9 ms / 3.11 s. Finer partitions win at 10M; the 1M "2048
+loses" result is a small-scale artifact. The pilot is static and does not test
+maintenance.
+

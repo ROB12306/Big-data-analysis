@@ -267,6 +267,15 @@ partitioning finely. At 1M vectors, a flat 1024-list index already has roughly
 600-800 vectors per list; a hierarchy adds metadata and maintenance without
 reducing the candidate fraction enough to pay for itself.
 
+The 10M static pilot flips that trade. With the HuggingFace SIFT10M base and
+200 exact-ground-truth queries, nlist 1024/64 gives 0.9965 at 39.4 ms and
+5.60 s query CPU, versus nlist 512/32 at 0.9910, 39.5 ms and 5.73 s. nlist
+2048/128 gives 0.9975 at 37.6 ms and 5.55 s. At matched ~0.997 recall, nlist
+2048 APS 0.99 is the cheapest: 3.11 s and 33.9 ms, versus 4.07 s and 38.0 ms
+at nlist 512. Finer partitions now pay for their extra centroids. The pilot is
+static, so it does not test maintenance; the 1M dynamic result remains the
+maintenance evidence. See `docs/SCALE_10M.md`.
+
 ## Implications for SHIFT-ANN
 
 1. Do not claim that maintenance is universally the lever. In batch mode, the
@@ -296,4 +305,5 @@ reducing the candidate fraction enough to pay for itself.
   `bench-v26/` (batch and target sweeps), `bench-v27*/` (granularity and
   vectorised merge), `bench-v28*/` (robust batch deployment with update cost),
   `bench-v31*/` (official Quake APS at 0.90/0.95/0.99, SIFT/GloVe),
-  `bench-v32*/` (official Quake maintenance versus frozen, S3/S5).
+  `bench-v32*/` (official Quake maintenance versus frozen, S3/S5),
+  `bench-v33-sift10m*` (SIFT10M static scale pilot).

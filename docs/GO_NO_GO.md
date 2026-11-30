@@ -240,6 +240,13 @@ mean recall improves only 1.3-1.6 pp and the minimum stays 0.752-0.754; fixed
 256 does not improve and its minimum drops 0.6-1.0 pp. Total CPU rises 1.3-4.2x.
 Maintenance cannot recover the candidates APS never scans.
 
+10M static pilot (`bench-v33-sift10m*`, official Quake, 200 queries):
+nlist 1024/64 is 0.9965 / 39.4 ms / 5.60 s versus 512/32 at 0.9910 / 39.5 ms /
+5.73 s; nlist 2048/128 is 0.9975 / 37.6 ms / 5.55 s; nlist 2048 APS 0.99 is
+0.9965 / 33.9 ms / 3.11 s. Finer partitions win at 10M, so the 1M "2048 loses"
+result is a small-scale artifact. The pilot is static; it does not test
+maintenance under drift.
+
 ### Held-out seed 48
 
 The thresholds were frozen and seed 48 was used once, outside the tuning seeds:
