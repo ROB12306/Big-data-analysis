@@ -2,17 +2,23 @@
 
 | File | Purpose |
 |---|---|
-| `SHIFT-ANN_Final_Report.pdf` | 7-page English final report |
+| `SHIFT-ANN_Final_Report.pdf` | 12-page English final report |
 | `SHIFT-ANN_Final_Report.docx` | Editable report source |
-| `SHIFT-ANN_Final_Talk.pdf` | 10-slide presentation |
+| `SHIFT-ANN_Final_Talk.pdf` | 18-slide presentation |
 | `SHIFT-ANN_Final_Talk.pptx` | Editable presentation source |
 | `SHIFT-ANN_Benchmark_Extension_Report.pdf` | 3-page English extension report with external baselines and three benchmarks |
 | `SHIFT-ANN_Benchmark_Extension_Report.docx` | Editable extension report source |
 | `SHIFT-ANN_Benchmark_Extension_Talk.pdf` | 6-slide extension presentation |
 | `SHIFT-ANN_Benchmark_Extension_Talk.pptx` | Editable extension presentation source |
-| `SHIFT-ANN_Router_Update_Report.pdf` | 3-page SHIFT-Router, Quake-diagnosis and recall-monitoring update |
+| `SHIFT-ANN_Router_Update_Report.pdf` | 4-page SHIFT-Router, Quake-diagnosis and recall-monitoring update |
 | `SHIFT-ANN_Router_Update_Talk.pdf` | 6-slide Router update |
 | `SHIFT-ANN_Evidence.zip` | Raw window records, summaries, figures, docs, patch and SHA-256 manifest |
+
+Version note: the Final Report/Talk include Appendix C/D with the vectorised
+grouped merge, the multi-seed granularity correction and total-CPU budget
+accounting. The Router Update report predates that execution change; its
+grouped CPU values use the row-wise merge and must not be mixed with
+`bench-v27`/`bench-v28` totals.
 | `data/` | Git-tracked CSV/JSON copies of the final result tables and figures |
 | `data/bench-v3/` | Three-benchmark external-baseline extension: combined windows, summaries, prediction analysis, maintenance effects and figures |
 | `data/bench-v3/figures/` | SIFT1M, GloVe and CANDOR recall/p95 curves and cost-quality plot |

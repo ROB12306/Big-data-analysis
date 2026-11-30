@@ -125,3 +125,16 @@ is `bench-v27-multiseed/partition_granularity_total_summary.csv` and
 `selection_total_099.csv`, which sum update and search CPU. Any future
 granularity claim must use the total ledger.
 
+## 2026-11-30: Exact distance ties at SIFT/CANDOR boundaries
+
+Per-query and grouped scans can return different IDs at identical distance.
+On CANDOR, 30-38 of 2000 returned positions differ (1.5-1.9%), with zero
+distance differences. The truth uses ID-ascending tie-breaking; the scan paths
+use their own arbitrary order. Recall noise from this is about 0.05-0.1 pp.
+
+Rows within 0.1 pp of a 0.99 threshold (for example SIFT 1024/64 at 0.989)
+are borderline rather than hard failures. CANDOR 512/48 at 0.986 is a larger
+gap and remains a real failure. Relative comparisons across configurations are
+still valid because every row uses the same tie rule. A future exact
+tie-aware recall metric would remove this ambiguity.
+

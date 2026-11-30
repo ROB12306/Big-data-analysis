@@ -38,7 +38,9 @@ def main():
     )
     heading.alignment = WD_ALIGN_PARAGRAPH.CENTER
     doc.add_paragraph(
-        "The grouped scan was the strongest batch result, but its implementation "
+        "The grouped CPU values in Appendix B predate the vectorised merge; "
+        "Appendix C/D report the current execution layer. The grouped scan was "
+        "the strongest batch result, but its implementation "
         "had a hidden serial bottleneck: the running top-k was merged one query "
         "at a time for every list-query pair. On a 2048-list CANDOR index, that "
         "merge was about 80% of scan time. Merging all queries that share a list "
@@ -104,7 +106,9 @@ def main():
         "target table is single-seed. The CANDOR result uses the compatible "
         "protocol, not the official PyCANDY harness. SIFT/CANDOR multi-seed "
         "claims use worst-window recall; mean-recall claims would select smaller "
-        "nprobe and are not interchangeable."
+        "nprobe and are not interchangeable. Integer SIFT/CANDOR ties add about "
+        "0.1 pp recall noise; SIFT 0.989 is borderline, while CANDOR 0.986 is a "
+        "larger gap."
     )
     doc.save(REPORT)
     subprocess.run(

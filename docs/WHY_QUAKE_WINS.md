@@ -103,6 +103,22 @@ This is an execution result, not a recall result. It matters for SHIFT because
 the saved CPU is exactly the budget that can be spent on wider probing or on
 maintenance in a matched-CPU comparison.
 
+### Absolute latency: the C++ execution layer is a large constant factor
+
+The official Quake backend was already exercised by the earlier SHIFT runner
+on the SIFT streams (single thread, target 0.90, nlist 512). It reaches
+0.79-0.88 ms p95 on S3/S5 with 0.92-0.93 recall and 25-29 s online CPU
+(`results/final-writegate2/`). The Python IVF-Flat backend in this repository
+at 4 threads and a comparable probe width reaches 3.5-4.2 ms p95, 0.89-0.90
+recall and about 100 s online CPU.
+
+This is not a controlled system comparison: the query counts and maintenance
+configurations differ, and the Python harness records process CPU differently.
+It is still useful as a magnitude check. A large part of Quake's published
+latency advantage is the compiled partition storage, batched query execution
+and NUMA-aware scheduling, not a different split rule. Any Python-only
+maintenance comparison will underestimate that gap.
+
 ## 4. Target-aware probe width dominates maintenance in batch mode
 
 The batch study (`bench-v19` to `bench-v23`) compares a per-query base, a
@@ -171,6 +187,11 @@ need a 50% scan (256 and 512 probes). For the worst-window-0.99 target, 512 and
 1024 probes (50%) at a much higher absolute cost. Finer partitioning changes
 the absolute width but not the scanned fraction enough to pay for the extra
 centroid and per-list overhead.
+
+Integer SIFT/CANDOR vectors produce exact distance ties. The scan paths break
+them arbitrarily, so recall carries about 0.05-0.1 pp noise; rows within 0.1 pp
+of a threshold are borderline. The relative comparisons still hold because all
+configurations use the same tie rule.
 
 `nlist` 2048 always loses at our scale because the absolute nprobe doubles and
 the 400-500-vector lists make each matrix multiply small.

@@ -180,10 +180,11 @@ S1/S2 boundary checks also pass. SIFT S1: 0.9236 -> 0.9974, CPU 159.62 ->
 651.81 -> 262.09 s. CANDOR seed 48: 0.9512 -> 0.9947, CPU 64.90 -> 45.56 s.
 The batch conclusion now covers S1/S2/S3/S5 and CANDOR.
 
-Targeted sweep: the minimum grouped nprobe for worst-window Recall@10 >= 0.99
-is 48 on SIFT, 48 on CANDOR, and 256 on GloVe. GloVe nprobe 128/160 gives
-0.9537/0.9705 and is not a 0.99-target solution. GloVe 256 still uses 166.6 s
-search CPU versus 664.3 s for per-query base.
+Targeted sweep: the minimum grouped nprobe for **mean** Recall@10 >= 0.99 is
+48 on SIFT, 48 on CANDOR, and 256 on GloVe. For a **worst-window** target,
+GloVe needs 384; nprobe 256 dips to 0.982/0.983 after drift. GloVe 128/160 is
+0.9537/0.9705 and is not a 0.99-target solution. GloVe 384 uses 242.1 s search
+CPU (row merge) versus 664.3 s for per-query base.
 
 S1/S2 target sweep: SIFT S1/S2 need nprobe 40; GloVe S1 needs 192 and GloVe
 S2 needs 256. The minimum probe is workload-dependent, so a fixed GQ-high is a
@@ -193,6 +194,14 @@ Maintenance cannot replace missing probes in batch mode. GQ-low SIFT S3/S5 is
 0.9878/0.9876 and GloVe S3/S5 is 0.9537/0.9535; adding Router maintenance
 changes no recall and costs only 0.008-0.023 s. The target-aware nprobe is
 necessary.
+
+Execution and granularity update: vectorising the grouped top-k merge cuts
+search CPU by 16-29% at unchanged recall. Charging update plus search, only
+SIFT S3 keeps a granularity win: nlist 1024/nprobe 80 is 109.63 s total versus
+123.99 s for 512/64 (-11.6%). SIFT S5 stays at 512/48 (104.98 s), CANDOR at
+512/64 (88.59 s), and GloVe at 512/384. CANDOR 1024/80 saves 9.4% search CPU
+but raises insert-assignment CPU from 41.96 to 52.25 s, so total CPU is 6.7%
+worse. This is the current deployment boundary.
 
 ### Held-out seed 48
 
