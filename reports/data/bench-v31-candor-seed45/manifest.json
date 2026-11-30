@@ -1,0 +1,15 @@
+{
+  "records": 36,
+  "threads": 4,
+  "nlist": 512,
+  "queries": 50,
+  "nprobes": [
+    32,
+    48
+  ],
+  "targets": [
+    0.9,
+    0.99
+  ],
+  "aps_nprobe": 8
+}

@@ -132,6 +132,8 @@ def main():
         (ROOT / "reports/data/bench-v32-candor/official_quake_windows.csv", "bench_v32/candor_official_quake_windows.csv"),
         (ROOT / "reports/data/bench-v32-glove-s3/official_quake_windows.csv", "bench_v32/glove_s3_official_quake_windows.csv"),
         (ROOT / "reports/data/bench-v32-glove-s5/official_quake_windows.csv", "bench_v32/glove_s5_official_quake_windows.csv"),
+        (ROOT / "reports/data/bench-v31-candor-seed45/official_quake_windows.csv", "bench_v31/candor_seed45_official_quake_windows.csv"),
+        (ROOT / "reports/data/bench-v32-candor-seed45/official_quake_windows.csv", "bench_v32/candor_seed45_official_quake_windows.csv"),
         (ROOT / "reports/append_extension_to_final.py", "code/append_extension_to_final.py"),
         (ROOT / "reports/append_extension_to_talk.py", "code/append_extension_to_talk.py"),
         (ROOT / "reports/append_batch_to_final.py", "code/append_batch_to_final.py"),

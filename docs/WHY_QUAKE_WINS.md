@@ -60,8 +60,10 @@ changes -0.02 pp mean / -0.60 pp minimum at +144% CPU.
 Write-heavy CANDOR is the one nuance: 43 splits and 6.39 s of maintenance.
 APS 0.99 changes +0.02 pp mean / -0.20 pp minimum at +471% CPU; fixed 48
 improves the minimum from 0.990 to 0.994 and p95 from 5.32 to 4.61 ms, but
-total CPU rises 333%. Maintenance can help a fixed-probe tail on a write-heavy
-stream, but not at a cost a 99% SLO justifies.
+total CPU rises 333%. On seed 45 the fixed-48 minimum does not improve
+(0.994 to 0.994) and mean drops 0.05 pp at +343% CPU. Maintenance can sometimes
+help a fixed-probe tail on a write-heavy stream, but not reliably and not at a
+cost a 99% SLO justifies.
 
 GloVe is the final negative case. Maintenance performs 48/38 splits and adds
 7.38/5.36 s. APS 0.99 mean recall improves by only 1.3-1.6 pp and the minimum

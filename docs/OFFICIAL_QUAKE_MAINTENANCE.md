@@ -50,6 +50,12 @@ queries per window):
 | Fixed 48 frozen | 0.9962 / 0.990 | 1.89 s | 0 | 1.89 s | 5.32 | 512 |
 | Fixed 48 maintained | 0.9971 / 0.994 | 1.78 s | 6.39 s | 8.18 s | 4.61 | 538 |
 
+Seed 45 (43 splits, 6.45 s): APS 0.99 changes +0.11 pp mean / -0.20 pp minimum
+at +456% total CPU; fixed 48 changes -0.05 pp mean / 0.00 pp minimum at +343%
+total CPU, with p95 5.36 to 5.12 ms. The seed-48 fixed-48 tail gain
+(0.990 to 0.994) does not replicate on seed 45, where the frozen minimum is
+already 0.994. It is seed-dependent, not a reliable 99% fix.
+
 ## Reading
 
 1. **S3 maintenance is not worth its cost.** It performs 23 splits, grows nlist
@@ -71,12 +77,14 @@ queries per window):
    maintenance does not lift the worst window to 0.99. On CANDOR fixed 48 it
    does (0.990 to 0.994), but at 333% total CPU. The binding action is still the
    APS estimate or the fixed probe width in the cost-effective regime.
-5. **Write-heavy CANDOR has a nuance, not a reversal.** Maintenance performs
+5. **Write-heavy CANDOR has a seed-dependent nuance, not a reversal.** Maintenance performs
    43 splits and 17 deletes and adds 6.39 s. Under APS 0.99 it changes recall
    by +0.02 pp mean / -0.20 pp minimum and total CPU rises 471%. Under fixed
    48 it improves the minimum from 0.990 to 0.994 and p95 from 5.32 to 4.61 ms,
-   but total CPU rises 333%. Maintenance can help a fixed-probe tail on a
-   write-heavy stream, but not at a cost that a 99% SLO justifies.
+   but total CPU rises 333%. On seed 45 the fixed-48 minimum does not improve
+   (0.994 to 0.994) and mean drops 0.05 pp. Maintenance can sometimes help a
+   fixed-probe tail on a write-heavy stream, but not reliably and not at a cost
+   that a 99% SLO justifies.
 
 This is the direct empirical answer to the SHIFT-ANN question at 1M: adaptive
 maintenance is not worth its cost under a 99% SLO when the query path is

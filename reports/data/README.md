@@ -193,7 +193,8 @@ CANDOR (`bench-v31-candor/`, `bench-v32-candor/`): APS 0.99 is 0.9876 / 0.980
 at 26.6 partitions; fixed 48 is 0.9962 / 0.990. Maintenance: 43 splits and
 6.39 s; APS 0.99 +0.02 pp mean / -0.20 pp min at +471% CPU; fixed 48
 +0.09 pp mean / +0.40 pp min at +333% CPU. It can lift the fixed-probe tail,
-but not cost-effectively.
+but seed 45 does not replicate the minimum gain (0.994 to 0.994, mean -0.05 pp
+at +343% CPU). The fix is seed-dependent, not reliable.
 
 GloVe maintenance (`bench-v32-glove-s3/`, `bench-v32-glove-s5/`): 48/38 splits,
 7.38/5.36 s. APS 0.99 mean +1.3-1.6 pp but min still 0.752-0.754; fixed 256

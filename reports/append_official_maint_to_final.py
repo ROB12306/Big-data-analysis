@@ -76,7 +76,10 @@ def main():
         "the fixed-probe CANDOR tail, but not cost-effectively. GloVe: 48/38 "
         "splits and 7.38/5.36 s; APS 0.99 mean +1.3-1.6 pp but minimum still "
         "0.752-0.754; fixed 256 minimum drops 0.6-1.0 pp. Total CPU rises "
-        "1.3-4.2x. Maintenance cannot fix the geometric under-scan."
+        "1.3-4.2x. Maintenance cannot fix the geometric under-scan. Seed 45 "
+        "CANDOR: fixed 48 does not improve the minimum (0.994 to 0.994) and "
+        "mean drops 0.05 pp at +343% CPU; the fixed-probe tail gain is "
+        "seed-dependent."
     )
     doc.add_paragraph(
         "This is the direct 1M answer to the SHIFT question. Even Quake's own "
