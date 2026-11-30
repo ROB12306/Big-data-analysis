@@ -185,16 +185,18 @@ S3: 23 splits, nlist 512 -> 535, 5.17 s maintenance CPU. APS 0.99 recall
 0.985), total CPU 4.46 -> 8.14 s (+83%). At 1M, even Quake's own maintenance
 does not fix the 99% tail and is not worth its CPU.
 
-Seed 45 replication (`bench-v32-seed45-*`): S3 APS 0.99 +0.20 pp mean /
--0.20 pp min at +225% CPU; S5 -0.02 pp mean / -0.60 pp min at +144% CPU.
-The minimum does not consistently improve.
+Seeds 45/46 replication (`bench-v32-seed45-*`, `bench-v32-seed46-*`): S3 APS
+0.99 +0.20/-0.20 pp at +225% and +0.03/+0.20 pp at +214%; S5 -0.02/-0.60 pp
+at +144% and -0.23/-0.20 pp at +171%. The minimum does not consistently
+improve.
 
 CANDOR (`bench-v31-candor/`, `bench-v32-candor/`): APS 0.99 is 0.9876 / 0.980
 at 26.6 partitions; fixed 48 is 0.9962 / 0.990. Maintenance: 43 splits and
 6.39 s; APS 0.99 +0.02 pp mean / -0.20 pp min at +471% CPU; fixed 48
 +0.09 pp mean / +0.40 pp min at +333% CPU. It can lift the fixed-probe tail,
 but seed 45 does not replicate the minimum gain (0.994 to 0.994, mean -0.05 pp
-at +343% CPU). The fix is seed-dependent, not reliable.
+at +343% CPU), and seed 46 changes +0.09 pp mean / -0.20 pp min at +414% CPU.
+Only seed 48 improves the fixed-probe minimum; the fix is seed-dependent.
 
 GloVe maintenance (`bench-v32-glove-s3/`, `bench-v32-glove-s5/`): 48/38 splits,
 7.38/5.36 s. APS 0.99 mean +1.3-1.6 pp but min still 0.752-0.754; fixed 256

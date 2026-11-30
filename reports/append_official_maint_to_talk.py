@@ -32,6 +32,7 @@ def main():
         "S5 total CPU +83%; p95 5.30 -> 5.93 ms",
         "Even at 0.90: S3 total CPU +173%, +0.34 pp; S5 +130%, +0.43 pp",
         "Seed 45: S3 +0.20/-0.20 pp at +225% CPU; S5 -0.02/-0.60 pp at +144%",
+        "Seed 46: S3 +0.03/+0.20 pp at +214%; S5 -0.23/-0.20 pp at +171%; CANDOR +0.09/-0.20 at +414%",
         "CANDOR: seed48 min 0.990 -> 0.994, seed45 0.994 -> 0.994; +333-343% CPU",
         "GloVe: 48/38 splits; APS min still 0.752-0.754; fixed 256 worse; CPU 1.3-4.2x",
         "Fixed 48: +0.05 pp mean, no min gain, +75% total CPU",

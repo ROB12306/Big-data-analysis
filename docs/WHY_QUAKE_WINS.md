@@ -53,17 +53,19 @@ performs 19 splits and adds 3.61 s; recall improves by +0.20 pp mean and
 +0.10 pp minimum, but the minimum is still 0.985 and total CPU rises from
 4.46 to 8.14 s (+83%). At 1M, even Quake's own maintenance is not worth its
 CPU under a 99% SLO. The paper's 12M regime has larger imbalance and leaves;
-that is the scale boundary, not a contradiction of the paper. Seed 45
-replicates: S3 changes +0.20 pp mean / -0.20 pp minimum at +225% CPU; S5
-changes -0.02 pp mean / -0.60 pp minimum at +144% CPU.
+that is the scale boundary, not a contradiction of the paper. Across seeds
+45/46/48, the mean change is within about +-0.25 pp and total CPU rises
+83-225%; the SIFT minimum remains 0.976-0.986. No seed gives a consistent 99%
+tail fix.
 
 Write-heavy CANDOR is the one nuance: 43 splits and 6.39 s of maintenance.
 APS 0.99 changes +0.02 pp mean / -0.20 pp minimum at +471% CPU; fixed 48
 improves the minimum from 0.990 to 0.994 and p95 from 5.32 to 4.61 ms, but
 total CPU rises 333%. On seed 45 the fixed-48 minimum does not improve
-(0.994 to 0.994) and mean drops 0.05 pp at +343% CPU. Maintenance can sometimes
-help a fixed-probe tail on a write-heavy stream, but not reliably and not at a
-cost a 99% SLO justifies.
+(0.994 to 0.994) and mean drops 0.05 pp at +343% CPU. Seed 46 changes
++0.09 pp mean / -0.20 pp minimum at +414% CPU. Across seeds 45/46/48, only
+seed 48 improves the fixed-probe minimum; maintenance can sometimes help a
+write-heavy tail, but not reliably and not at a cost a 99% SLO justifies.
 
 GloVe is the final negative case. Maintenance performs 48/38 splits and adds
 7.38/5.36 s. APS 0.99 mean recall improves by only 1.3-1.6 pp and the minimum

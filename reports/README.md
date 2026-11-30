@@ -56,6 +56,9 @@ grouped CPU values use the row-wise merge and must not be mixed with
 | `data/bench-v32-glove-s5/` | Official Quake maintenance on GloVe S5 |
 | `data/bench-v31-candor-seed45/` | Official Quake APS on CANDOR seed 45 |
 | `data/bench-v32-candor-seed45/` | Official Quake maintenance on CANDOR seed 45 |
+| `data/bench-v32-seed46-*` | Official Quake maintenance seed 46 replication |
+| `data/bench-v31-candor-seed46/` | Official Quake APS on CANDOR seed 46 |
+| `data/bench-v32-candor-seed46/` | Official Quake maintenance on CANDOR seed 46 |
 
 Final held-out run: `results/final-writegate2`  
 Test query pool, workload seeds 45–47, SIFT1M, exact live-set Top-10.

@@ -79,7 +79,11 @@ def main():
         "1.3-4.2x. Maintenance cannot fix the geometric under-scan. Seed 45 "
         "CANDOR: fixed 48 does not improve the minimum (0.994 to 0.994) and "
         "mean drops 0.05 pp at +343% CPU; the fixed-probe tail gain is "
-        "seed-dependent."
+        "seed-dependent. Seed 46: S3 +0.03 pp mean / +0.20 pp min at +214% "
+        "CPU; S5 -0.23 pp mean / -0.20 pp min at +171%. Across seeds 45/46/48, "
+        "no scenario improves the minimum consistently. CANDOR seed 46: "
+        "+0.09 pp mean / -0.20 pp min at +414%; only seed 48 improves the "
+        "fixed-probe minimum."
     )
     doc.add_paragraph(
         "This is the direct 1M answer to the SHIFT question. Even Quake's own "

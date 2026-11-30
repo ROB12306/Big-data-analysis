@@ -231,8 +231,9 @@ partitions; fixed 48 gives 0.9962 / 0.990. It is a tail miss, not a GloVe-style
 under-scan. CANDOR maintenance: 43 splits, 6.39 s; APS 0.99 +0.02 pp mean /
 -0.20 pp min at +471% CPU; fixed 48 +0.09 pp mean / +0.40 pp min at +333% CPU.
 On seed 45 fixed 48 does not improve the minimum (0.994 to 0.994) and mean
-drops 0.05 pp at +343% CPU. The fixed-probe tail gain is seed-dependent and not
-a reliable 99% fix.
+drops 0.05 pp at +343% CPU; on seed 46 it changes +0.09 pp mean / -0.20 pp
+minimum at +414% CPU. Across seeds 45/46/48 only seed 48 improves the
+fixed-probe minimum. The gain is seed-dependent and not a reliable 99% fix.
 
 GloVe maintenance: S3/S5 perform 48/38 splits and add 7.38/5.36 s. APS 0.99
 mean recall improves only 1.3-1.6 pp and the minimum stays 0.752-0.754; fixed

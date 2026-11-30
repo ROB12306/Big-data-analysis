@@ -108,6 +108,10 @@ about 0.2-0.6 pp and is not consistently positive on the minimum window. CPU
 rises 144-225%. Seed 45 therefore confirms the seed-48 conclusion: at 1M,
 maintenance is not a 99% tail fix and is not worth its CPU.
 
+Seed 46 confirms it again: S3 changes +0.03 pp mean / +0.20 pp minimum at
++214% CPU; S5 changes -0.23 pp mean / -0.20 pp minimum at +171% CPU. The SIFT
+minimum remains 0.976-0.978, below 0.99.
+
 ## GloVe: maintenance cannot fix the geometric under-scan
 
 | Run | Recall mean/min | Query CPU | Maint. CPU | Total CPU | p95 ms | nlist |
@@ -126,6 +130,30 @@ but the minimum is still 0.752-0.754, far below 0.99. Fixed 256 does not
 improve and its minimum drops by 0.6-1.0 pp. Total CPU rises 1.3-4.2x.
 Maintenance cannot repair a geometric estimator that scans only 48 of 512
 partitions; the missing candidates are not recovered by moving vectors.
+
+## Three-seed summary
+
+Seeds 45, 46 and 48, APS 0.99 unless noted:
+
+| Run | Splits | Maint. CPU | Mean change | Min change | Total CPU |
+|---|---:|---:|---:|---:|---:|
+| SIFT S3 seed45 | 24 | 5.04 s | +0.20 pp | -0.20 pp | +225% |
+| SIFT S3 seed46 | 23 | 5.09 s | +0.03 pp | +0.20 pp | +214% |
+| SIFT S3 seed48 | 23 | 5.17 s | +0.03 pp | -0.07 pp | +107% |
+| SIFT S5 seed45 | 17 | 3.30 s | -0.02 pp | -0.60 pp | +144% |
+| SIFT S5 seed46 | 17 | 3.78 s | -0.23 pp | -0.20 pp | +171% |
+| SIFT S5 seed48 | 19 | 3.61 s | +0.20 pp | +0.10 pp | +83% |
+| CANDOR seed45 | 43 | 6.45 s | +0.11 pp | -0.20 pp | +456% |
+| CANDOR seed46 | 43 | 7.60 s | +0.07 pp | 0.00 pp | +528% |
+| CANDOR seed48 | 43 | 6.39 s | +0.02 pp | -0.20 pp | +471% |
+| CANDOR fixed48 seed45 | 43 | 6.45 s | -0.05 pp | 0.00 pp | +343% |
+| CANDOR fixed48 seed46 | 43 | 7.60 s | +0.09 pp | -0.20 pp | +414% |
+| CANDOR fixed48 seed48 | 43 | 6.39 s | +0.09 pp | +0.40 pp | +333% |
+
+No scenario improves the minimum consistently across seeds. The mean change is
+within about ±0.25 pp and total CPU rises 83-528%. The CANDOR fixed-48 minimum
+gain is seed-dependent: it appears on seed 48 but not on seeds 45/46.
+Maintenance is not a reliable 99% fix at 1M.
 
 ## Limits
 
