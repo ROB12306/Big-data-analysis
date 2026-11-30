@@ -212,7 +212,10 @@ def build_or_load_initial(
     tmp = cache.with_suffix(".tmp")
     backend.save(tmp)
     if cache.exists():
-        cache.unlink()
+        if cache.is_dir():
+            shutil.rmtree(cache)
+        else:
+            cache.unlink()
     os.replace(tmp, cache)
     meta.write_text(f'{{"build_cpu_s": {build_cpu}, "build_wall_ms": {build_wall}, "nlist": {backend.nlist()}}}')
     return backend, build_cpu, build_wall, str(cache)

@@ -49,6 +49,7 @@ grouped CPU values use the row-wise merge and must not be mixed with
 | `data/bench-v31-glove-s5/` | Official Quake APS on GloVe S5 |
 | `data/bench-v32-s3/` | Official Quake maintenance vs frozen, S3 |
 | `data/bench-v32-s5/` | Official Quake maintenance vs frozen, S5 |
+| `data/bench-v32-seed45-*` | Official Quake maintenance seed 45 replication |
 
 Final held-out run: `results/final-writegate2`  
 Test query pool, workload seeds 45–47, SIFT1M, exact live-set Top-10.

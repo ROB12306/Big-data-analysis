@@ -53,7 +53,9 @@ performs 19 splits and adds 3.61 s; recall improves by +0.20 pp mean and
 +0.10 pp minimum, but the minimum is still 0.985 and total CPU rises from
 4.46 to 8.14 s (+83%). At 1M, even Quake's own maintenance is not worth its
 CPU under a 99% SLO. The paper's 12M regime has larger imbalance and leaves;
-that is the scale boundary, not a contradiction of the paper.
+that is the scale boundary, not a contradiction of the paper. Seed 45
+replicates: S3 changes +0.20 pp mean / -0.20 pp minimum at +225% CPU; S5
+changes -0.02 pp mean / -0.60 pp minimum at +144% CPU.
 
 ## 2. APS is a 90% target mechanism, not a 99% target mechanism
 

@@ -67,7 +67,10 @@ def main():
         "(+130%), recall +0.43 pp, p95 3.98 -> 4.35 ms. "
         "Fixed 48 shows the same trade: +0.05 pp mean, no minimum gain, "
         "+75% total CPU. The 99% tail is a scan-width problem, not a partition "
-        "repair problem at 1M."
+        "repair problem at 1M. Seed 45 replicates with 50 queries: S3 APS 0.99 "
+        "changes +0.20 pp mean / -0.20 pp minimum at +225% CPU; S5 changes "
+        "-0.02 pp mean / -0.60 pp minimum at +144% CPU. The minimum does not "
+        "consistently improve."
     )
     doc.add_paragraph(
         "This is the direct 1M answer to the SHIFT question. Even Quake's own "

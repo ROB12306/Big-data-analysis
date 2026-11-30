@@ -185,3 +185,7 @@ S3: 23 splits, nlist 512 -> 535, 5.17 s maintenance CPU. APS 0.99 recall
 0.985), total CPU 4.46 -> 8.14 s (+83%). At 1M, even Quake's own maintenance
 does not fix the 99% tail and is not worth its CPU.
 
+Seed 45 replication (`bench-v32-seed45-*`): S3 APS 0.99 +0.20 pp mean /
+-0.20 pp min at +225% CPU; S5 -0.02 pp mean / -0.60 pp min at +144% CPU.
+The minimum does not consistently improve.
+

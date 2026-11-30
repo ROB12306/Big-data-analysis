@@ -66,6 +66,23 @@ maintenance is not worth its cost under a 99% SLO when the query path is
 already using a target-aware scan. The paper's 12M workload may differ because
 partition imbalance and leaf sizes are larger; that is the scale boundary.
 
+## Seed 45 replication
+
+Seed 45 uses 50 evaluation queries per window, so absolute CPU is not
+comparable with seed 48 (100 queries); recall and the maintenance ratio are.
+
+| Run | Recall mean/min | Maint. CPU | Total CPU | Change vs frozen |
+|---|---:|---:|---:|---:|
+| S3 APS 0.99 frozen | 0.9905 / 0.984 | 0 | 2.23 s | - |
+| S3 APS 0.99 maintained | 0.9925 / 0.982 | 5.04 s | 7.25 s | +0.20 pp mean, -0.20 pp min, +225% CPU |
+| S5 APS 0.99 frozen | 0.9895 / 0.984 | 0 | 2.28 s | - |
+| S5 APS 0.99 maintained | 0.9893 / 0.978 | 3.30 s | 5.55 s | -0.02 pp mean, -0.60 pp min, +144% CPU |
+
+S3 maintenance performs 24 splits; S5 performs 17. The recall effect is within
+about 0.2-0.6 pp and is not consistently positive on the minimum window. CPU
+rises 144-225%. Seed 45 therefore confirms the seed-48 conclusion: at 1M,
+maintenance is not a 99% tail fix and is not worth its CPU.
+
 ## Limits
 
 - One seed, one dataset, 1M vectors; default Quake policy, not tuned.
