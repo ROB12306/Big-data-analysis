@@ -1,0 +1,64 @@
+# Official Quake APS at 90%, 95% and 99% Targets
+
+Date: 2026-11-30
+
+This is a controlled check of Quake's own Adaptive Partition Scanning on the
+same SIFT stream used by SHIFT-ANN. It is not a reimplementation: it calls the
+compiled official Quake library from `third_party/quake`.
+
+## Protocol
+
+- SIFT1M, S3 growth, seed 48; 12 windows; 100 evaluation queries per window
+  with the exact live-set Top-10 truth cache.
+- Official Quake, nlist 512, 4 threads, frozen index (no maintenance call).
+- Fixed nprobe in {8, 10, 12, 16, 24, 32, 48, 64}.
+- APS initial nprobe 8, recall targets 0.90, 0.95, 0.99.
+- Search is issued one query at a time through the Python binding, so the
+  absolute latency includes Python/Torch dispatch. Compare rows within this
+  run, not against a native C++ benchmark.
+
+## Results
+
+| Method | nprobe | Recall mean | Recall min | Partitions scanned | p95 ms | CPU s |
+|---|---:|---:|---:|---:|---:|---:|
+| APS 0.90 | 8 | 0.9318 | 0.921 | 12.49 | 3.85 | 3.03 |
+| APS 0.95 | 8 | 0.9634 | 0.956 | 17.35 | 5.12 | 3.75 |
+| APS 0.99 | 8 | 0.9911 | 0.987 | 28.68 | 5.83 | 4.70 |
+| Fixed | 8 | 0.8445 | 0.818 | 8.00 | 2.38 | 2.33 |
+| Fixed | 10 | 0.8859 | 0.865 | 10.00 | 2.73 | 2.72 |
+| Fixed | 12 | 0.9115 | 0.896 | 12.00 | 2.84 | 2.87 |
+| Fixed | 16 | 0.9416 | 0.930 | 16.00 | 3.34 | 3.30 |
+| Fixed | 24 | 0.9756 | 0.960 | 24.00 | 4.08 | 4.12 |
+| Fixed | 32 | 0.9866 | 0.975 | 32.00 | 4.74 | 4.90 |
+| Fixed | 48 | 0.9947 | 0.989 | 48.00 | 5.93 | 6.40 |
+| Fixed | 64 | 0.9983 | 0.992 | 64.00 | 7.88 | 8.06 |
+
+## Reading
+
+1. **APS at 0.90 is conservative, not exact.** It spends 12.5 partitions to
+   reach 0.9318 mean, while fixed 12 only reaches 0.9115. The geometric model
+   over-shoots the requested 90% target on this drifted stream.
+2. **APS at 0.99 is not a worst-window guarantee.** It reaches 0.9911 mean but
+   the minimum window is 0.9867. A strict 99% SLO still fails in some windows.
+3. **APS trades tail recall for CPU.** Against fixed 48, APS 0.99 uses 27%
+   less CPU (4.70 vs 6.40 s), has slightly lower p95 (5.83 vs 5.93 ms), but
+   loses 0.36 pp mean and 0.23 pp minimum recall.
+4. **The official system confirms the mechanism boundary.** APS is a
+   90%-class controller. At 99%, target-aware probe width or a conservative
+   fixed width is needed. This is the same direction as the Python transfer in
+   `docs/WHY_QUAKE_WINS.md`, but now measured on Quake's own code.
+
+## Limits
+
+- One dataset/scenario/seed. The result is a mechanism check, not a new
+  multi-workload benchmark.
+- Latency includes the Python binding. It should not be compared with Quake's
+  native C++ latency in the paper.
+- The index is frozen; Quake's maintenance is not exercised in this run.
+
+## Evidence
+
+- `reports/data/bench-v31/official_quake_windows.csv`
+- `reports/data/bench-v31/official_quake_summary.csv`
+- Code: `shiftann/benchmarks/official_quake_aps.py`,
+  `shiftann/backend.py` (optional `recall_target` argument).

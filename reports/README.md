@@ -2,9 +2,9 @@
 
 | File | Purpose |
 |---|---|
-| `SHIFT-ANN_Final_Report.pdf` | 12-page English final report |
+| `SHIFT-ANN_Final_Report.pdf` | 13-page English final report |
 | `SHIFT-ANN_Final_Report.docx` | Editable report source |
-| `SHIFT-ANN_Final_Talk.pdf` | 18-slide presentation |
+| `SHIFT-ANN_Final_Talk.pdf` | 19-slide presentation |
 | `SHIFT-ANN_Final_Talk.pptx` | Editable presentation source |
 | `SHIFT-ANN_Benchmark_Extension_Report.pdf` | 3-page English extension report with external baselines and three benchmarks |
 | `SHIFT-ANN_Benchmark_Extension_Report.docx` | Editable extension report source |
@@ -43,6 +43,7 @@ grouped CPU values use the row-wise merge and must not be mixed with
 | `data/bench-v28-glove/` | Robust batch deployment, GloVe |
 | `data/bench-v30-sift/` | Multi-seed robust batch, SIFT |
 | `data/bench-v30-candor/` | Multi-seed robust batch, CANDOR |
+| `data/bench-v31/` | Official Quake APS at 0.90/0.95/0.99 targets |
 
 Final held-out run: `results/final-writegate2`  
 Test query pool, workload seeds 45–47, SIFT1M, exact live-set Top-10.

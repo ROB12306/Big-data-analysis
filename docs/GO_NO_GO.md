@@ -208,6 +208,12 @@ for PQ-base (-38.7%); S5 is 109.92 versus 163.33 s (-32.7%); CANDOR is 98.73
 versus 145.47 s (-32.1%). Maintenance costs at most 0.092 s across three seeds
 and changes no recall. Execution plus probe width remains the binding action.
 
+Official Quake APS (SIFT S3, seed 48, frozen index): target 0.90 gives 0.9318
+recall at 12.5 partitions; target 0.99 gives 0.9911 mean / 0.9867 min at 28.7
+partitions, 4.70 s CPU. Fixed 48 gives 0.9947 / 0.989 at 48 partitions, 6.40 s.
+APS 0.99 saves 27% CPU but does not guarantee the worst-window 99% target.
+This confirms on Quake's own code that APS is a 90%-class controller.
+
 ### Held-out seed 48
 
 The thresholds were frozen and seed 48 was used once, outside the tuning seeds:

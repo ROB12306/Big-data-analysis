@@ -54,14 +54,19 @@ class QuakeBackend:
         return params
 
     @staticmethod
-    def _search_params(config: IndexConfig, nprobe: int, track_hits: bool):
+    def _search_params(
+        config: IndexConfig,
+        nprobe: int,
+        track_hits: bool,
+        recall_target: float = -1.0,
+    ):
         from quake import SearchParams
 
         params = SearchParams()
         params.k = 10
         params.nprobe = int(nprobe)
         params.num_threads = int(config.threads)
-        params.recall_target = -1.0
+        params.recall_target = float(recall_target)
         params.track_hits = bool(track_hits)
         return params
 
@@ -132,10 +137,13 @@ class QuakeBackend:
         track_hits: bool,
         warmup: int = 3,
         repeats: int = 1,
+        recall_target: float = -1.0,
     ) -> SearchBatch:
         if nprobe > self.nlist():
             raise ValueError(f"nprobe={nprobe} exceeds nlist={self.nlist()}")
-        params = self._search_params(self.config, nprobe, track_hits)
+        params = self._search_params(
+            self.config, nprobe, track_hits, recall_target
+        )
         tensors = [
             torch.from_numpy(np.ascontiguousarray(row[None, :], dtype=np.float32))
             for row in queries

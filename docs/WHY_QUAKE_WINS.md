@@ -45,6 +45,25 @@ does not put the maintenance term on the critical path.
 
 ## 2. APS is a 90% target mechanism, not a 99% target mechanism
 
+The compiled official Quake library was run on the same SIFT S3 stream
+(`bench-v31`, 100 evaluation queries per window, frozen index, Python binding):
+
+| Method | Recall mean/min | Partitions scanned | p95 ms | CPU s |
+|---|---:|---:|---:|---:|
+| APS 0.90 | 0.9318 / 0.921 | 12.49 | 3.85 | 3.03 |
+| APS 0.95 | 0.9634 / 0.956 | 17.35 | 5.12 | 3.75 |
+| APS 0.99 | 0.9911 / 0.987 | 28.68 | 5.83 | 4.70 |
+| Fixed 48 | 0.9947 / 0.989 | 48.00 | 5.93 | 6.40 |
+| Fixed 64 | 0.9983 / 0.992 | 64.00 | 7.88 | 8.06 |
+
+Official APS at 0.90 over-shoots to 0.9318; at 0.99 it reaches 0.9911 mean but
+still dips to 0.9867 in the worst window. Against fixed 48 it saves 27% CPU and
+0.1 ms p95, but loses 0.36 pp mean and 0.23 pp minimum recall. The target is
+therefore a soft average, not a worst-window guarantee.
+
+Our Python transfer of the same geometric model on flat IVF gives the same
+direction more starkly:
+
 We implemented Quake's geometric model: the query hypersphere has radius equal
 to the current k-th distance, partitions are Voronoi cells, and the intersection
 volume is estimated with the regularized incomplete beta function. On SIFT S3:
@@ -64,7 +83,8 @@ pruning benefit. The geometric assumption (uniform mass inside cells) does not
 hold for SIFT/GloVe at this granularity. Quake evaluates APS mainly at a 90%
 target on Sift1M and in its 12M system workload; at that operating point the
 model has room to be conservative. At a 99% SLO, probe width is binding and APS
-cannot safely substitute for it.
+cannot safely substitute for it. The official run above confirms that this is a
+property of the controller, not only of our flat-IVF transfer.
 
 ## 3. Execution is the reproducible advantage
 
@@ -231,4 +251,5 @@ reducing the candidate fraction enough to pay for itself.
 - Data: `reports/data/bench-v8/` (controlled maintenance), `bench-v12/`
   (held-out Router), `bench-v17/` (same-nprobe grouped scan), `bench-v19/` to
   `bench-v26/` (batch and target sweeps), `bench-v27*/` (granularity and
-  vectorised merge), `bench-v28*/` (robust batch deployment with update cost).
+  vectorised merge), `bench-v28*/` (robust batch deployment with update cost),
+  `bench-v31/` (official Quake APS at 0.90/0.95/0.99).

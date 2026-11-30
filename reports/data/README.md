@@ -158,3 +158,11 @@ SIFT seeds 45-47 and CANDOR seeds 45-46: GQ-target SIFT S3 is 0.9967 /
 899 versus 0.9522 / 145.47 s / 367. Maintenance is 14/17 repairs of
 0.044/0.092 s on SIFT and zero on CANDOR, with no recall change.
 
+### Official Quake APS (`bench-v31/`)
+
+Compiled official Quake, SIFT S3 seed 48, 100 evaluation queries per window.
+APS 0.90: 0.9318 recall, 12.5 partitions, p95 3.85 ms. APS 0.99: 0.9911 mean /
+0.9867 min, 28.7 partitions, p95 5.83 ms, 4.70 s CPU. Fixed 48: 0.9947 / 0.989,
+48 partitions, p95 5.93 ms, 6.40 s CPU. APS 0.99 saves 27% CPU but is not a
+worst-window 99% guarantee.
+
