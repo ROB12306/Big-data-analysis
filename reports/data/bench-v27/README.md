@@ -53,20 +53,23 @@ now operates on all queries that share a list at once. Recall is unchanged.
 
 The seed-48 choices for SIFT and CANDOR fail a strict 0.99 target on other
 seeds: SIFT 1024/64 falls to 0.989 on seeds 45-47, and CANDOR 512/48 falls to
-0.986 on seeds 45-46. The robust operating point is nlist 1024 / nprobe 80:
+0.986 on seeds 45-46. The robust operating point below is charged to total CPU
+(update plus search):
 
-| Dataset | Scenario | nlist / nprobe | Recall mean/min | Search CPU | QPS | 512/64 baseline |
-|---|---:|---:|---:|---:|---:|---:|
-| SIFT | S3 | 1024 / 80 | 0.9967 / 0.993 | 91.33 s | 723 | 107.44 s / 596 QPS |
-| SIFT | S5 | 512 / 48 | 0.9968 / 0.992 | 83.49 s | 775 | 99.75 s / 640 QPS (wider) |
-| CANDOR | CANDOR | 1024 / 80 | 0.9960 / 0.991 | 42.24 s | 945 | 46.63 s / 851 QPS |
-| GloVe | S3/S5 | 512 / 384 | 0.9995/0.9993, min 0.998 | 174.06/163.15 s | 114/122 | single seed |
+| Dataset | Scenario | nlist / nprobe | Recall mean/min | Update CPU | Search CPU | Total CPU | QPS |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| SIFT | S3 | 1024 / 80 | 0.9967 / 0.993 | 18.30 s | 91.33 s | 109.63 s | 723 |
+| SIFT | S5 | 512 / 48 | 0.9968 / 0.992 | 21.49 s | 83.49 s | 104.98 s | 775 |
+| CANDOR | CANDOR | 512 / 64 | 0.9963 / 0.992 | 41.96 s | 46.63 s | 88.59 s | 851 |
+| GloVe | S3/S5 | 512 / 384 | 0.9995/0.9993, min 0.998 | 5.59/7.47 s | 174.06/163.15 s | 179.65/170.62 s | 114/122 |
 
-SIFT CPU is summed over seeds 45-47 and CANDOR over seeds 45-46. SIFT S3
-saves 15.0% CPU and raises QPS by 21% with 1024/80; SIFT S5 is already met at
-512/48, and 1024/80 is 1.3% slower (a tie). CANDOR saves 9.4% CPU and raises
-QPS by 11%. GloVe keeps 512/384. `nlist` 2048 loses because the required
-absolute nprobe doubles and the per-list matmuls become small.
+SIFT values are summed over seeds 45-47 and CANDOR over seeds 45-46. Only
+SIFT S3 keeps a clear granularity win: 1024/80 saves 11.6% total CPU and
+raises QPS by 21% relative to 512/64. SIFT S5 stays at 512/48 (1024/80 is
+2.5% slower, a tie). CANDOR stays at 512/64: 1024/80 saves 9.4% search CPU
+but raises insert-assignment CPU from 41.96 to 52.25 s, so total CPU is 6.7%
+worse. GloVe keeps 512/384. `nlist` 2048 loses because the required absolute
+nprobe doubles and the per-list matmuls become small.
 
 At a 0.995 worst-window target, SIFT S3 needs 512/64 (35.57 s), SIFT S5 is
 cheapest at 2048/128 (32.12 s), CANDOR needs 512/96 (30.22 s), and GloVe needs
@@ -83,7 +86,8 @@ is reported as such.
 - `bench-v27-optimized/selection_0995.csv`: 0.995 boundary rows.
 - `bench-v27-fast*/`: raw A/B runs used to build the optimized summary.
 - `bench-v27-multiseed*`: SIFT seeds 45-47 and CANDOR seeds 45-46;
-  `bench-v27-multiseed/selection_099.csv` is the robust selection.
+  `bench-v27-multiseed/partition_granularity_total_summary.csv` charges update
+  plus search, and `selection_total_099.csv` is the robust selection.
 
 Reproduce:
 

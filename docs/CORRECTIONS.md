@@ -104,11 +104,24 @@ strict worst-window 0.99 configurations. Multi-seed runs falsify both:
 - SIFT 1024/64 falls to 0.989 on seeds 45-47;
 - CANDOR 512/48 falls to 0.986 on seeds 45-46.
 
-The robust configuration is nlist 1024 / nprobe 80 for SIFT S3 and CANDOR.
-Against the robust 512/64 baseline it saves 15.0% and 9.4% search CPU,
-respectively, at worst-window recall >= 0.99. SIFT S5 is already met at
-512/48; 1024/80 is 1.3% slower and is a tie, not a win. Do not cite the
-seed-48 1024/64 or 512/48 numbers as deployment choices. GloVe remains
-single-seed (512/384); its minimum margin is 0.998, so it is less likely to
-flip, but this is not verified.
+After charging update plus search, only SIFT S3 has a clear granularity win:
+nlist 1024 / nprobe 80 is 109.63 s total versus 123.99 s for 512/64
+(-11.6%). SIFT S5 stays at 512/48 (104.98 s; 1024/80 is 107.60 s, a tie).
+CANDOR stays at 512/64 (88.59 s): 1024/80 saves 9.4% search CPU but raises
+insert-assignment CPU from 41.96 to 52.25 s, so total CPU is 6.7% worse.
+The earlier search-only selection picked 1024/80 for CANDOR; that is a
+budget-accounting error, not a deployment result. Do not cite the seed-48
+1024/64 or 512/48 numbers as deployment choices. GloVe remains single-seed
+(512/384); its minimum margin is 0.998, so it is less likely to flip, but this
+is not verified.
+
+### Search-only granularity selection is not a budget comparison
+
+The first multi-seed selection used `search_cpu_s` only. Changing `nlist` also
+changes the insert-side assignment cost: every insert is compared against
+`nlist` centroids. On CANDOR, nlist 1024 doubles the assignment cost enough to
+turn a 9.4% search saving into a 6.7% total-CPU loss. The authoritative table
+is `bench-v27-multiseed/partition_granularity_total_summary.csv` and
+`selection_total_099.csv`, which sum update and search CPU. Any future
+granularity claim must use the total ledger.
 

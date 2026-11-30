@@ -85,6 +85,20 @@ def low_probe(dataset: str) -> int:
     return {"sift": 32, "glove": 128, "candor": 40}[dataset]
 
 
+def target_probe(dataset: str) -> int:
+    """Worst-window 0.99 probe width at the robust nlist."""
+    return {"sift": 80, "glove": 384, "candor": 80}[dataset]
+
+
+def target_probe512(dataset: str) -> int:
+    """Robust worst-window 0.99 probe width at nlist 512."""
+    return {"sift": 64, "glove": 384, "candor": 64}[dataset]
+
+
+def target_nlist(dataset: str) -> int:
+    return {"sift": 1024, "glove": 512, "candor": 1024}[dataset]
+
+
 def run_one(
     workload,
     truth,
@@ -96,10 +110,11 @@ def run_one(
     nprobe: int,
     maintenance: str,
     threads: int,
+    nlist: int = 512,
 ) -> list[dict]:
     backend = DynamicIVF(
         workload.base.shape[1],
-        512,
+        nlist,
         workload.max_points,
         seed=workload.seed,
         threads=threads,
@@ -286,15 +301,24 @@ def main() -> None:
             threads=max(16, args.threads * 4),
         )
         variants = [
-            ("PQ-base", "per_query", base_probe(dataset), "Frozen"),
-            ("GQ-base", "grouped", base_probe(dataset), "Frozen"),
-            ("GQ-high", "grouped", high_probe(dataset), "Frozen"),
-            ("GQ-high-Router", "grouped", high_probe(dataset), "SHIFT-Router"),
-            ("GQ-low", "grouped", low_probe(dataset), "Frozen"),
-            ("GQ-low-Router", "grouped", low_probe(dataset), "SHIFT-Router"),
+            ("PQ-base", "per_query", base_probe(dataset), "Frozen", 512),
+            ("GQ-base", "grouped", base_probe(dataset), "Frozen", 512),
+            ("GQ-high", "grouped", high_probe(dataset), "Frozen", 512),
+            ("GQ-high-Router", "grouped", high_probe(dataset), "SHIFT-Router", 512),
+            ("GQ-low", "grouped", low_probe(dataset), "Frozen", 512),
+            ("GQ-low-Router", "grouped", low_probe(dataset), "SHIFT-Router", 512),
+            ("GQ-target512", "grouped", target_probe512(dataset), "Frozen", 512),
+            ("GQ-target", "grouped", target_probe(dataset), "Frozen", target_nlist(dataset)),
+            (
+                "GQ-target-Router",
+                "grouped",
+                target_probe(dataset),
+                "SHIFT-Router",
+                target_nlist(dataset),
+            ),
         ]
         variants = [item for item in variants if item[0] in args.variants]
-        for method_name, mode, nprobe, maintenance in variants:
+        for method_name, mode, nprobe, maintenance, nlist in variants:
             print(f"  {method_name}")
             all_rows.extend(
                 run_one(
@@ -307,6 +331,7 @@ def main() -> None:
                     nprobe=nprobe,
                     maintenance=maintenance,
                     threads=args.threads,
+                    nlist=nlist,
                 )
             )
     frame = pd.DataFrame(all_rows)

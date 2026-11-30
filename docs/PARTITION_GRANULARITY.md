@@ -56,27 +56,29 @@ held-out seed.
 ## Robust worst-window 0.99 operating point
 
 The multi-seed sweep adds nprobe 80 and 96. The cheapest configuration whose
-minimum over all seeds and windows is at least 0.99:
+minimum over all seeds and windows is at least 0.99, **charged to total CPU
+including the insert-side assignment cost**:
 
-| Dataset | Scenario | nlist | nprobe | Recall mean/min | Search CPU | QPS | Baseline 512/64 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| SIFT | S3 | 1024 | 80 | 0.9967 / 0.993 | 91.33 s | 723 | 107.44 s / 596 QPS |
-| SIFT | S5 | 512 | 48 | 0.9968 / 0.992 | 83.49 s | 775 | 99.75 s / 640 QPS (wider baseline) |
-| CANDOR | CANDOR | 1024 | 80 | 0.9960 / 0.991 | 42.24 s | 945 | 46.63 s / 851 QPS |
-| GloVe | S3 | 512 | 384 | 0.9995 / 0.998 | 174.06 s | 114 | single seed |
-| GloVe | S5 | 512 | 384 | 0.9993 / 0.998 | 163.15 s | 122 | single seed |
+| Dataset | Scenario | nlist | nprobe | Recall mean/min | Update CPU | Search CPU | Total CPU | QPS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| SIFT | S3 | 1024 | 80 | 0.9967 / 0.993 | 18.30 s | 91.33 s | 109.63 s | 723 |
+| SIFT | S5 | 512 | 48 | 0.9968 / 0.992 | 21.49 s | 83.49 s | 104.98 s | 775 |
+| CANDOR | CANDOR | 512 | 64 | 0.9963 / 0.992 | 41.96 s | 46.63 s | 88.59 s | 851 |
+| GloVe | S3 | 512 | 384 | 0.9995 / 0.998 | 5.59 s | 174.06 s | 179.65 s | 114 |
+| GloVe | S5 | 512 | 384 | 0.9993 / 0.998 | 7.47 s | 163.15 s | 170.62 s | 122 |
 
-SIFT CPU is summed over seeds 45-47; CANDOR over seeds 45-46. GloVe is seed 48
-only because a full multi-seed sweep at nprobe 384 is expensive; its margin
-(0.998 minimum) is much larger than the SIFT/CANDOR boundary, so it is less
-likely to flip, but this is not verified.
+Total CPU is update plus search. SIFT values are summed over seeds 45-47 and
+CANDOR over seeds 45-46. GloVe is seed 48 only because a full multi-seed sweep
+at nprobe 384 is expensive; its margin (0.998 minimum) is much larger than the
+SIFT/CANDOR boundary, so it is less likely to flip, but this is not verified.
 
-At the robust target, SIFT S3 needs 1024/80 and saves 15.0% search CPU and
-raises QPS by 21% relative to 512/64. SIFT S5 is already met by 512/48
-(83.49 s); 1024/80 is 1.3% slower (84.60 s), a tie. CANDOR needs 1024/80 and
-saves 9.4% CPU and raises QPS by 11% relative to 512/64. GloVe keeps 512
-lists: 1024 lists need a 75% scan (nprobe 768) and 2048 lists need a 50% scan
-(nprobe 1024), both slower than 512/384.
+At the robust target, only SIFT S3 has a clear granularity win: 1024/80 saves
+11.6% total CPU and raises QPS by 21% relative to 512/64 (123.99 s). SIFT S5
+is already met by 512/48 (104.98 s); 1024/80 is 2.5% slower (107.60 s), a tie.
+CANDOR stays at 512/64 (88.59 s): 1024/80 is 6.7% slower in total (94.49 s)
+because doubling nlist raises the insert assignment cost from 41.96 s to
+52.25 s. GloVe keeps 512 lists: 1024 lists need a 75% scan (nprobe 768) and
+2048 lists need a 50% scan (nprobe 1024), both slower than 512/384.
 
 ## Target sensitivity
 
@@ -100,9 +102,11 @@ lower.
   more robust win than any partition-granularity change.
 - Finer partitions help only after the probe width is raised enough to restore
   the worst-window recall. On SIFT S3 the candidate fraction falls from 12.5%
-  (512/64) to 7.8% (1024/80), giving a 15% CPU win. SIFT S5 is already met at
-  512/48 (9.4%), so 1024/80 is a tie rather than a win.
-- CANDOR shows the same direction but with a smaller 9% win.
+  (512/64) to 7.8% (1024/80), giving an 11.6% total-CPU win. SIFT S5 is already
+  met at 512/48 (9.4%), so 1024/80 is a tie rather than a win.
+- The update side must be charged. CANDOR saves 9.4% search CPU with 1024/80
+  but pays 25% more insert-assignment CPU (41.96 to 52.25 s), so total CPU is
+  6.7% worse. Search-only selection reverses the deployment choice.
 - GloVe does not benefit: the required fraction stays at 50-75% across nlist,
   so finer partitions only add centroid and per-list overhead.
 - Do not select nlist or nprobe on one seed. The seed-48 choices for SIFT and

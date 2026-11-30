@@ -33,6 +33,8 @@
 | `data/bench-v27-full/` | Full partition-granularity sweep (row-wise merge) |
 | `data/bench-v27-optimized/` | Vectorised-merge Pareto points and target selection |
 | `data/bench-v27-multiseed/` | SIFT/CANDOR multi-seed robust selection |
+| `data/bench-v28/` | Robust batch deployment, SIFT/CANDOR |
+| `data/bench-v28-glove/` | Robust batch deployment, GloVe |
 
 Final held-out run: `results/final-writegate2`  
 Test query pool, workload seeds 45–47, SIFT1M, exact live-set Top-10.

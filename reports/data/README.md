@@ -134,9 +134,19 @@ Maintenance cannot replace probes. GQ-low SIFT is 0.9878/0.9876 and GloVe is
 Vectorising the per-list top-k merge cuts grouped search CPU by 16-29% at
 unchanged recall. Seed 48 alone suggested SIFT 1024/64 and CANDOR 512/48, but
 those choices fail a strict 0.99 worst-window target on seeds 45-47/45-46.
-The robust operating point is nlist 1024 / nprobe 80 for SIFT S3 and CANDOR:
-91.3 s and 42.2 s versus 107.4 s and 46.6 s for 512/64 (15%/9% lower CPU).
-SIFT S5 is already met at 512/48 (83.5 s), and 1024/80 is a 1.3% tie. GloVe
-keeps 512/384 (174.1/163.2 s); nlist 1024 and 2048 do not reduce the required
-probe fraction.
+Charging update plus search, only SIFT S3 has a clear granularity win: nlist
+1024 / nprobe 80 is 109.6 s total versus 124.0 s for 512/64 (-11.6%). SIFT S5
+stays at 512/48 (105.0 s; 1024/80 is a 2.5% tie). CANDOR stays at 512/64
+(88.6 s): 1024/80 saves search CPU but raises insert-assignment cost enough to
+be 6.7% worse in total. GloVe keeps 512/384 (179.7/170.6 s total); nlist 1024
+and 2048 do not reduce the required probe fraction.
+
+### Robust batch deployment (`bench-v28/`, `bench-v28-glove/`)
+
+With the vectorised merge and robust probe widths, SIFT S3 total CPU is 36.25 s
+vs 41.38 s for 512/64 (-12.4%), and SIFT S5 is 36.32 s vs 40.68 s (-10.7%).
+CANDOR 1024/80 is 47.90 s vs 44.50 s for 512/64 (+7.6%) because insert
+assignment grows, so CANDOR stays at 512/64. GloVe 512/384 is 180.46/170.81 s
+total vs 239.00/228.65 s for the per-query base. Maintenance triggers 5-7
+small repairs on SIFT/GloVe and none on CANDOR, with no recall change.
 

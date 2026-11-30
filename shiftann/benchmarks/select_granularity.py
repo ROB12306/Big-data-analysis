@@ -15,7 +15,9 @@ from pathlib import Path
 import pandas as pd
 
 
-def select(frame: pd.DataFrame, target: float) -> pd.DataFrame:
+def select(
+    frame: pd.DataFrame, target: float, cpu_column: str = "search_cpu_s"
+) -> pd.DataFrame:
     rows = []
     for (dataset, scenario), group in frame.groupby(["dataset", "scenario"]):
         feasible = group[group.recall_min >= target].copy()
@@ -29,10 +31,10 @@ def select(frame: pd.DataFrame, target: float) -> pd.DataFrame:
             )
             continue
         best = feasible.sort_values(
-            ["search_cpu_s", "nlist", "nprobe"], kind="stable"
+            [cpu_column, "nlist", "nprobe"], kind="stable"
         ).iloc[0]
         base = feasible[feasible.nlist == 512].sort_values(
-            ["search_cpu_s", "nprobe"], kind="stable"
+            [cpu_column, "nprobe"], kind="stable"
         )
         base = base.iloc[0] if len(base) else None
         rows.append(
@@ -45,14 +47,15 @@ def select(frame: pd.DataFrame, target: float) -> pd.DataFrame:
                 "nprobe": int(best.nprobe),
                 "recall_mean": best.recall_mean,
                 "recall_min": best.recall_min,
-                "search_cpu_s": best.search_cpu_s,
+                "cpu_column": cpu_column,
+                "cpu_s": best[cpu_column],
                 "qps_mean": best.qps_mean,
                 "base_nlist": 512 if base is not None else None,
                 "base_nprobe": int(base.nprobe) if base is not None else None,
                 "base_recall_min": base.recall_min if base is not None else None,
-                "base_search_cpu_s": base.search_cpu_s if base is not None else None,
+                "base_cpu_s": base[cpu_column] if base is not None else None,
                 "cpu_change_pct": (
-                    100.0 * (best.search_cpu_s / base.search_cpu_s - 1.0)
+                    100.0 * (best[cpu_column] / base[cpu_column] - 1.0)
                     if base is not None
                     else None
                 ),
@@ -73,10 +76,11 @@ def main() -> None:
         default="reports/data/bench-v27/partition_granularity_summary.csv",
     )
     parser.add_argument("--target", type=float, default=0.99)
+    parser.add_argument("--cpu-column", default="search_cpu_s")
     parser.add_argument("--out", default="reports/data/bench-v27/selection.csv")
     args = parser.parse_args()
     frame = pd.read_csv(args.summary)
-    table = select(frame, args.target)
+    table = select(frame, args.target, args.cpu_column)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(out, index=False)

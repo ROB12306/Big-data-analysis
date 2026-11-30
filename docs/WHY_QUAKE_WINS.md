@@ -109,17 +109,19 @@ The batch study (`bench-v19` to `bench-v23`) compares a per-query base, a
 grouped base, a grouped high-nprobe baseline and a grouped target-0.99
 configuration:
 
-| Workload | Per-query base recall / search CPU / QPS | Grouped worst-0.99 nprobe | Grouped recall / search CPU / QPS |
+| Workload | Per-query base recall / search CPU / QPS | Grouped robust config | Grouped recall / search CPU / QPS |
 |---|---:|---:|---:|
-| SIFT S3 | 0.907 / 51.4 s / 361 | 48 | 0.996 / 29.8 s / 721 |
-| SIFT S5 | 0.906 / 48.1 s / 384 | 48 | 0.996 / 27.8 s / 771 |
-| GloVe S3 | 0.862 / 234.6 s / 77 | 384 | 0.9995 / 174.1 s / 114 |
-| GloVe S5 | 0.864 / 222.3 s / 82 | 384 | 0.9993 / 163.2 s / 122 |
+| SIFT S3 | 0.907 / 51.4 s / 361 | 1024 / 80 | 0.9968 / 29.9 s / 733 |
+| SIFT S5 | 0.906 / 48.1 s / 384 | 1024 / 80 | 0.9973 / 28.3 s / 777 |
+| CANDOR | 0.951 / 44.5 s / 417 | 512 / 64 | 0.9970 / 23.7 s / 866 |
+| GloVe S3 | 0.862 / 234.6 s / 77 | 512 / 384 | 0.9995 / 174.8 s / 114 |
+| GloVe S5 | 0.864 / 222.3 s / 82 | 512 / 384 | 0.9993 / 163.4 s / 122 |
 
 All grouped rows use the vectorised merge; the per-query base is unaffected by
 that change. The earlier GloVe 256-probe row was a mean-0.99 solution; the
 worst-window requirement is 384. Maintenance under the grouped high/low
-configurations tested in `bench-v19`/`bench-v26` costs 0.008-0.023 s and changes
+configurations tested in `bench-v19`/`bench-v26`/`bench-v28` costs 0.008-0.040 s
+and changes
 no recall. The low-probe plus maintenance test is even clearer: SIFT S3/S5 stay
 at 0.9878/0.9876 and GloVe S3/S5 stay at 0.9537/0.9535 with or without Router
 maintenance. Missing probes cannot be repaired by moving vectors.
@@ -151,15 +153,17 @@ merge so all cells are measured with one implementation:
 Seed 48 alone made SIFT 1024/64 and CANDOR 512/48 look best. The multi-seed
 check falsifies both strict-0.99 choices: SIFT 1024/64 falls to 0.989 on seeds
 45-47 and CANDOR 512/48 falls to 0.986 on seeds 45-46. The robust operating
-point is 1024/80 for SIFT S3 and CANDOR:
+point is 1024/80 for SIFT S3, 512/48 for SIFT S5, and 512/64 for CANDOR:
 
-| Dataset | Robust 1024/80 | Robust 512/64 baseline | Change |
+| Dataset | Robust config | Robust 512/64 baseline | Change |
 |---|---:|---:|---:|
-| SIFT S3 | 0.9967 / 0.993, 91.33 s, 723 QPS | 0.9983 / 0.994, 107.44 s, 596 QPS | -15.0% CPU, +21% QPS |
-| CANDOR | 0.9960 / 0.991, 42.24 s, 945 QPS | 0.9963 / 0.992, 46.63 s, 851 QPS | -9.4% CPU, +11% QPS |
+| SIFT S3 | 1024/80: 0.9967 / 0.993, 109.63 s total, 723 QPS | 123.99 s total, 596 QPS | -11.6% CPU, +21% QPS |
+| SIFT S5 | 512/48: 0.9968 / 0.992, 104.98 s total, 775 QPS | 1024/80 is 107.60 s, a 2.5% tie | no change |
+| CANDOR | 512/64: 0.9963 / 0.992, 88.59 s total, 851 QPS | 1024/80 is 94.49 s, +6.7% | no change |
 
-SIFT S5 is different: 512/48 already meets the target (0.9968 / 0.992,
-83.49 s, 775 QPS), and 1024/80 is 1.3% slower, a tie. SIFT CPU is summed over
+The update side must be charged. Doubling nlist raises CANDOR's insert
+assignment cost from 41.96 s to 52.25 s, which reverses the 9.4% search-CPU
+gain. Only SIFT S3 keeps a clear total-CPU win. SIFT values are summed over
 seeds 45-47 and CANDOR over seeds 45-46. GloVe is the
 clearest negative result. For the mean-0.99 target, 512 and 1024 lists both
 need a 50% scan (256 and 512 probes). For the worst-window-0.99 target, 512 and
@@ -185,10 +189,10 @@ reducing the candidate fraction enough to pay for itself.
    measured lever is execution plus target-aware probe width.
 2. Keep the vectorised grouped merge. It is a verified 16-29% CPU reduction at
    identical recall and makes the matched-budget comparison fairer.
-3. Use `nlist` 1024 / nprobe 80 for SIFT S3 and CANDOR at a strict 0.99
-   worst-window target; SIFT S5 can stay at 512/48. Keep 512/384 for GloVe.
-   Do not use 2048 at this scale. Do not select on one seed: the seed-48
-   choices for SIFT and CANDOR fail on other seeds.
+3. Use `nlist` 1024 / nprobe 80 only for SIFT S3, where it saves 11.6% total
+   CPU at a strict 0.99 worst-window target. SIFT S5 stays at 512/48, CANDOR
+   at 512/64, and GloVe at 512/384. Do not use 2048 at this scale. Do not
+   select on one seed, and charge insert-side assignment when changing nlist.
 4. Treat APS as a 90% target component. At 99% the safe action is a calibrated
    fixed or target-aware probe width, not geometric early stopping.
 5. Report the scale boundary explicitly. A 10M-100M replication is the next
@@ -206,4 +210,4 @@ reducing the candidate fraction enough to pay for itself.
 - Data: `reports/data/bench-v8/` (controlled maintenance), `bench-v12/`
   (held-out Router), `bench-v17/` (same-nprobe grouped scan), `bench-v19/` to
   `bench-v26/` (batch and target sweeps), `bench-v27*/` (granularity and
-  vectorised merge).
+  vectorised merge), `bench-v28*/` (robust batch deployment with update cost).

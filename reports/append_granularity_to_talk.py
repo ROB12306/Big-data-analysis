@@ -52,9 +52,9 @@ def main():
         [
             "Seed 48: SIFT 1024/64 and CANDOR 512/48 looked best",
             "Seeds 45-47: SIFT 1024/64 falls to 0.989; CANDOR 512/48 to 0.986",
-            "Robust: SIFT S3 1024/80, CANDOR 1024/80, GloVe 512/384",
-            "SIFT S3: -15.0% CPU, +21% QPS vs 512/64; CANDOR: -9.4% CPU",
-            "SIFT S5 stays at 512/48; 1024/80 is a 1.3% tie",
+            "Charge update+search: only SIFT S3 keeps a win (1024/80, -11.6% total CPU)",
+            "SIFT S5 512/48; CANDOR 512/64 (1024/80 +6.7% total); GloVe 512/384",
+            "nlist 1024 doubles CANDOR insert assignment: 41.96 -> 52.25 s",
             "Quake's hierarchy pays at 12M-100M; at 1M flat 1024 is enough",
         ],
     )
