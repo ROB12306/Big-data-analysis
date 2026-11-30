@@ -166,3 +166,7 @@ APS 0.90: 0.9318 recall, 12.5 partitions, p95 3.85 ms. APS 0.99: 0.9911 mean /
 48 partitions, p95 5.93 ms, 6.40 s CPU. APS 0.99 saves 27% CPU but is not a
 worst-window 99% guarantee.
 
+S5 replication (`bench-v31-s5/`): APS 0.99 is 0.9903 / 0.984 at 28.8
+partitions; fixed 48 is 0.9942 / 0.989 at 48 partitions. The ranking is
+unchanged under churn.
+

@@ -64,7 +64,9 @@ def main():
         "worst-window 99% guard. The same direction appears in our Python "
         "transfer; the official run shows it is a property of the controller, "
         "not only of the flat-IVF implementation. At a strict 99% SLO, "
-        "target-aware or conservative fixed probe width is safer."
+        "target-aware or conservative fixed probe width is safer. S5 replicates "
+        "the ranking: APS 0.99 is 0.9903 / 0.984 at 28.8 partitions; fixed 48 "
+        "is 0.9942 / 0.989 at 48 partitions."
     )
     doc.add_paragraph(
         "Limits: one dataset/scenario/seed; the index is frozen, so Quake's "

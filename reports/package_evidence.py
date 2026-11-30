@@ -112,6 +112,8 @@ def main():
         (ROOT / "reports/data/bench-v30-candor/batch_stream_summary.csv", "bench_v30/candor_batch_stream_summary.csv"),
         (ROOT / "reports/data/bench-v31/official_quake_summary.csv", "bench_v31/official_quake_summary.csv"),
         (ROOT / "reports/data/bench-v31/official_quake_windows.csv", "bench_v31/official_quake_windows.csv"),
+        (ROOT / "reports/data/bench-v31-s5/official_quake_summary.csv", "bench_v31/s5_official_quake_summary.csv"),
+        (ROOT / "reports/data/bench-v31-s5/official_quake_windows.csv", "bench_v31/s5_official_quake_windows.csv"),
         (ROOT / "reports/append_extension_to_final.py", "code/append_extension_to_final.py"),
         (ROOT / "reports/append_extension_to_talk.py", "code/append_extension_to_talk.py"),
         (ROOT / "reports/append_batch_to_final.py", "code/append_batch_to_final.py"),

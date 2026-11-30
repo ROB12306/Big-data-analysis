@@ -44,6 +44,7 @@ grouped CPU values use the row-wise merge and must not be mixed with
 | `data/bench-v30-sift/` | Multi-seed robust batch, SIFT |
 | `data/bench-v30-candor/` | Multi-seed robust batch, CANDOR |
 | `data/bench-v31/` | Official Quake APS at 0.90/0.95/0.99 targets |
+| `data/bench-v31-s5/` | Official Quake APS on the S5 churn stream |
 
 Final held-out run: `results/final-writegate2`  
 Test query pool, workload seeds 45–47, SIFT1M, exact live-set Top-10.

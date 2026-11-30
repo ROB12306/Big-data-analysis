@@ -48,6 +48,23 @@ compiled official Quake library from `third_party/quake`.
    fixed width is needed. This is the same direction as the Python transfer in
    `docs/WHY_QUAKE_WINS.md`, but now measured on Quake's own code.
 
+## S5 replication
+
+The same experiment on the churn stream (`bench-v31-s5`) gives the same
+ranking:
+
+| Method | S3 recall mean/min | S5 recall mean/min | S3/S5 partitions | S3/S5 p95 ms |
+|---|---:|---:|---:|---:|
+| APS 0.90 | 0.9318 / 0.921 | 0.9289 / 0.919 | 12.49 / 12.52 | 3.85 / 3.98 |
+| APS 0.95 | 0.9634 / 0.956 | 0.9618 / 0.950 | 17.35 / 17.40 | 5.12 / 5.13 |
+| APS 0.99 | 0.9911 / 0.987 | 0.9903 / 0.984 | 28.68 / 28.79 | 5.83 / 5.30 |
+| Fixed 48 | 0.9947 / 0.989 | 0.9942 / 0.989 | 48.00 / 48.00 | 5.93 / 5.51 |
+| Fixed 64 | 0.9983 / 0.992 | 0.9979 / 0.991 | 64.00 / 64.00 | 7.88 / 6.06 |
+
+S5 does not change the conclusion: APS 0.99 still dips below 0.99 in the worst
+window, and fixed 48 has a higher minimum at higher CPU. The controller's
+behavior is stable across growth and churn in this 1M regime.
+
 ## Limits
 
 - One dataset/scenario/seed. The result is a mechanism check, not a new

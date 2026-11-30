@@ -59,7 +59,9 @@ The compiled official Quake library was run on the same SIFT S3 stream
 Official APS at 0.90 over-shoots to 0.9318; at 0.99 it reaches 0.9911 mean but
 still dips to 0.9867 in the worst window. Against fixed 48 it saves 27% CPU and
 0.1 ms p95, but loses 0.36 pp mean and 0.23 pp minimum recall. The target is
-therefore a soft average, not a worst-window guarantee.
+therefore a soft average, not a worst-window guarantee. S5 replicates the
+ranking: APS 0.99 is 0.9903/0.984 at 28.8 partitions, fixed 48 is 0.9942/0.989
+at 48 partitions.
 
 Our Python transfer of the same geometric model on flat IVF gives the same
 direction more starkly:
